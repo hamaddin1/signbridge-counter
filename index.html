@@ -6,37 +6,38 @@
 <title>SignBridge Counter</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:14px 14px 40px}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-h1{font-size:26px;margin:6px 0}.sub{color:var(--mut);font-size:15px;margin:0 0 10px}
+h1{font-size:26px;margin:6px 0}.sub{color:var(--mut);font-size:15px;margin:0 0 10px;overflow-wrap:anywhere}
 .badge{background:var(--acc);color:#1a1200;font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px}
 .badge.live{background:var(--acc2);color:#04150a}
 .lang{margin-left:auto;display:flex;gap:6px}
 .lang button{min-height:48px;min-width:64px;border-radius:12px;border:2px solid #33477a;background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
 .lang button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.tabs button{min-height:64px;border-radius:var(--rad);border:2px solid #33477a;background:var(--card);color:var(--ink);font-size:17px;font-weight:800;padding:10px}
+.tabs button{min-height:64px;min-width:0;border-radius:var(--rad);border:2px solid #33477a;background:var(--card);color:var(--ink);font-size:17px;font-weight:800;padding:10px;overflow-wrap:anywhere}
 .tabs button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
-.card{background:var(--card);border:1px solid #26365e;border-radius:var(--rad);padding:16px;margin:12px 0}
-video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
-.big{min-height:72px;width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer}
+.card{background:var(--card);border:1px solid #26365e;border-radius:var(--rad);padding:16px;margin:12px 0;min-width:0;max-width:100%;overflow:hidden}
+video{width:100%;max-width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.big{min-height:72px;width:100%;max-width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;overflow-wrap:anywhere}
 .rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
-.big:disabled{opacity:.45}
-.result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px}
+.big:disabled{opacity:.45;cursor:default}
+.result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .note{color:var(--mut);font-size:14px}
-textarea{width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
+textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.preset{min-height:76px;border-radius:var(--rad);border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:17px;font-weight:800;padding:10px;text-align:left;cursor:pointer}
-.preset small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:4px}
+.preset{min-height:76px;min-width:0;border-radius:var(--rad);border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:17px;font-weight:800;padding:10px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.preset small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:4px;overflow-wrap:anywhere}
 .preset:active{border-color:var(--acc)}
-.avatar{height:220px;border-radius:14px;background:radial-gradient(circle at 50% 30%,#2b4476,#0e1830 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px}
+.avatar{height:260px;max-width:100%;border-radius:14px;background:radial-gradient(circle at 50% 30%,#2b4476,#0e1830 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;overflow:hidden}
 .avatar .face{font-size:64px;line-height:1}
-.avatar .cap{font-size:22px;font-weight:800}
-.status{font-size:15px;color:var(--acc);font-weight:700;min-height:22px}
+.avatar .cap{font-size:22px;font-weight:800;max-width:100%;overflow-wrap:anywhere}
+.avatar video{flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:transparent}
+.status{font-size:15px;color:var(--acc);font-weight:700;min-height:22px;max-width:100%;overflow-wrap:anywhere}
 .hidden{display:none!important}
-footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5}
-@media(max-width:420px){.grid{grid-template-columns:1fr}.result{font-size:23px}}
+footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.result{font-size:23px}h1{font-size:23px}}
 </style>
 </head>
 <body>
@@ -70,7 +71,8 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5}
 
 <section id="panelText" class="card hidden">
   <div class="avatar" id="avatarBox">
-    <div class="face">🧑‍🤝‍🧑</div>
+    <video id="avatarVideo" class="hidden" controls autoplay playsinline></video>
+    <div class="face" id="avatarFace">🧑‍🤝‍🧑</div>
     <div class="cap" id="avatarCap" data-en="Signing avatar will appear here" data-ur="Ishaaron wala avatar yahan aayega"></div>
   </div>
   <div class="status" id="textStatus"></div>
@@ -90,8 +92,16 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5}
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glance",maxClipSeconds:20};
 const LIVE = !!CFG.proxyBaseUrl;
-let lang = localStorage.getItem("sb-lang") || "en";
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+let lang = store.get("sb-lang") === "ur" ? "ur" : "en";
 const $ = id => document.getElementById(id);
+const EMPTY_MSG = {
+  en: "No sign was understood. Please try again, facing the camera in good light.",
+  ur: "Koi ishaara samajh nahi aaya, dobara try karo. Camera ke saamne, achi roshni mein ishaara karo."
+};
 
 const PRESETS = [
  ["I need help","Mujhe madad chahiye","🆘"],
@@ -112,10 +122,17 @@ const SAMPLES = [
  "How much is this? I will pay by card.",
  "Thank you, please write it down for me."
 ];
-let sampleIdx = 0, lastText = "";
+let sampleIdx = 0, lastText = "", resultKind = "none", avatarCustom = false;
 
 function applyLang(){
-  document.querySelectorAll("[data-en]").forEach(el=>{ el.textContent = lang==="ur" ? el.dataset.ur : el.dataset.en; });
+  document.querySelectorAll("[data-en]").forEach(el=>{
+    if(el.id === "avatarCap" && avatarCustom) return;
+    el.textContent = lang==="ur" ? el.dataset.ur : el.dataset.en;
+  });
+  if(recorder && recorder.state === "recording"){
+    $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
+  }
+  if(resultKind === "empty") $("signResult").textContent = EMPTY_MSG[lang];
   $("langEn").classList.toggle("on", lang==="en");
   $("langUr").classList.toggle("on", lang==="ur");
   $("textIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
@@ -123,14 +140,18 @@ function applyLang(){
     ? "SignBridge Counter — American Sign Language (ASL) ke liye hai. DEMO mode mein jawab sample hain; live mode mein Sign-Speak IRIS 5 API proxy ke zariye chalti hai, API key kabhi is page mein nahi hoti."
     : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; in live mode the Sign-Speak IRIS 5 API runs through a proxy, the API key never lives in this page.";
   renderPresets();
-  localStorage.setItem("sb-lang", lang);
+  store.set("sb-lang", lang);
 }
 function renderPresets(){
   const g = $("presetGrid"); g.innerHTML = "";
   PRESETS.forEach(p=>{
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "preset";
-    b.innerHTML = p[2] + " " + (lang==="ur" ? p[1] : p[0]) + "<small>" + (lang==="ur" ? p[0] : p[1]) + "</small>";
+    b.textContent = p[2] + " " + (lang==="ur" ? p[1] : p[0]);
+    const s = document.createElement("small");
+    s.textContent = lang==="ur" ? p[0] : p[1];
+    b.appendChild(s);
     b.onclick = ()=> showAvatar(p[0]);
     g.appendChild(b);
   });
@@ -151,115 +172,236 @@ const badge = $("modeBadge");
 badge.textContent = LIVE ? "LIVE" : "DEMO";
 badge.classList.toggle("live", LIVE);
 
+// --- Result parsing: raw JSON kabhi user ko nahi dikhta ---
+function cleanText(v){ return typeof v === "string" ? v.trim() : ""; }
+function parseTranslation(j){
+  if(!j || typeof j !== "object") return "";
+  const direct = cleanText(j.text) || cleanText(j.transcript);
+  if(direct) return direct;
+  if(Array.isArray(j.segments)){
+    const joined = j.segments.map(s=>cleanText(s && s.text)).filter(Boolean).join(" ").trim();
+    if(joined) return joined;
+  }
+  if(j.output && typeof j.output === "object"){
+    const out = cleanText(j.output.text) || cleanText(j.output.transcript);
+    if(out) return out;
+  }
+  if(j.result && typeof j.result === "object") return parseTranslation(j.result);
+  return "";
+}
+function parseAvatarUrl(j){
+  if(!j || typeof j !== "object") return "";
+  const candidates = [
+    j.output && j.output.url, j.output && j.output.video_url,
+    j.url, j.video_url,
+    j.result && j.result.url, j.result && j.result.output && j.result.output.url
+  ];
+  for(const c of candidates){
+    if(typeof c === "string" && /^https:\/\//i.test(c.trim())) return c.trim();
+  }
+  return "";
+}
+function jobDone(j){
+  return !!j && (j.status === "completed" || j.status === "succeeded" ||
+    !!cleanText(j.text) || !!cleanText(j.transcript) || !!parseAvatarUrl(j));
+}
+function jobFailed(j){
+  return !!j && (j.status === "failed" || j.status === "cancelled" || j.status === "canceled" || !!j.error);
+}
+async function fetchJson(url, options){
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 30000) : null;
+  try{
+    const r = await fetch(url, Object.assign({}, options || {}, ctrl ? {signal: ctrl.signal} : {}));
+    let data = null;
+    try{ data = await r.json(); }catch(e){ data = null; }
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    if(!data || typeof data !== "object") throw new Error("bad response");
+    return data;
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+async function pollJob(id, path, kind, initial){
+  const parse = kind === "avatar" ? parseAvatarUrl : parseTranslation;
+  if(initial && jobFailed(initial)) throw new Error("job failed");
+  if(initial && jobDone(initial)) return parse(initial);
+  if(!id) throw new Error("missing job id");
+  for(let i=0;i<40;i++){
+    await wait(2000);
+    const j = await fetchJson(CFG.proxyBaseUrl + path + encodeURIComponent(id));
+    if(jobFailed(j)) throw new Error("job failed");
+    if(jobDone(j)) return parse(j);
+  }
+  throw new Error("timeout");
+}
+
 // --- Sign -> Text ---
-let stream=null, recorder=null, chunks=[], recTimer=null;
+let stream=null, recorder=null, chunks=[], recTimer=null, signBusy=false, camOpening=false;
+function setSignBusy(busy){
+  signBusy = busy;
+  $("btnSample").disabled = busy;
+  $("btnRecord").disabled = busy && !(recorder && recorder.state === "recording");
+}
 async function ensureCam(){
-  if(stream) return true;
+  if(stream && stream.getTracks().some(t=>t.readyState === "live")) return true;
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("signStatus").textContent = lang==="ur" ? "Is browser mein camera nahi khul sakta. Sample try karo." : "Camera is not available in this browser. Try a sample.";
+    return false;
+  }
   try{
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-    $("cam").srcObject = stream; await $("cam").play();
+    $("cam").srcObject = stream;
+    try{ await $("cam").play(); }catch(e){}
     return true;
   }catch(e){
-    $("signStatus").textContent = lang==="ur" ? "Camera nahi khula. Sample try karo." : "Camera could not open. Try a sample.";
+    stream = null;
+    $("signStatus").textContent = lang==="ur" ? "Camera nahi khula. Camera ki ijazat do, ya sample try karo." : "Camera could not open. Allow camera permission, or try a sample.";
     return false;
   }
 }
 $("btnRecord").onclick = async ()=>{
   if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
-  if(!(await ensureCam())) return;
+  if(signBusy || camOpening) return;
+  if(typeof MediaRecorder === "undefined"){
+    $("signStatus").textContent = lang==="ur" ? "Is browser mein video record nahi ho sakti. Sample try karo." : "Video recording is not supported in this browser. Try a sample.";
+    return;
+  }
+  camOpening = true;
+  const ok = await ensureCam();
+  camOpening = false;
+  if(!ok) return;
   chunks = [];
-  recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+  const mime = ["video/webm;codecs=vp9","video/webm","video/mp4"].find(m=>{
+    try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; }
+  });
+  try{
+    recorder = mime ? new MediaRecorder(stream, {mimeType: mime}) : new MediaRecorder(stream);
+  }catch(e){
+    $("signStatus").textContent = lang==="ur" ? "Recording shuru nahi hui, dobara try karo." : "Recording could not start, try again.";
+    return;
+  }
+  recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  recorder.onerror = ()=>{
+    clearTimeout(recTimer);
+    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 20s)" : "● Record sign (max 20s)";
+    $("signStatus").textContent = lang==="ur" ? "Recording mein masla aaya, dobara try karo." : "Recording hit a problem, try again.";
+  };
   recorder.onstop = ()=>{
     clearTimeout(recTimer);
     $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 20s)" : "● Record sign (max 20s)";
-    translateClip(new Blob(chunks,{type:recorder.mimeType||"video/webm"}));
+    const type = (recorder.mimeType || "video/webm").split(";")[0].trim() || "video/webm";
+    const blob = new Blob(chunks, {type});
+    if(!blob.size){
+      $("signStatus").textContent = lang==="ur" ? "Video khaali record hui, dobara try karo." : "The clip came out empty, try again.";
+      return;
+    }
+    translateClip(blob);
   };
   recorder.start();
   $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
   $("signStatus").textContent = lang==="ur" ? "Record ho raha hai…" : "Recording…";
-  recTimer = setTimeout(()=>{ if(recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||20)*1000);
+  recTimer = setTimeout(()=>{ if(recorder && recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||20)*1000);
 };
 async function translateClip(blob){
+  setSignBusy(true);
   $("signStatus").textContent = lang==="ur" ? "Tarjuma ho raha hai…" : "Translating…";
-  if(!LIVE){
-    await wait(900);
-    setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + (lang==="ur" ? "  (DEMO sample)" : "  (DEMO sample)"));
-    $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
-    return;
-  }
   try{
+    if(!LIVE){
+      await wait(900);
+      setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
+      $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
+      return;
+    }
     const data = await blobToBase64(blob);
-    const r = await fetch(CFG.proxyBaseUrl + "/sign/translations", {
+    if(!data) throw new Error("empty clip");
+    const job = await fetchJson(CFG.proxyBaseUrl + "/sign/translations", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({model: CFG.model, input:{data, mime_type: blob.type || "video/webm"}})
     });
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    const job = await r.json();
-    const text = await pollJob(job.id || job.job_id, "/sign/translations/");
-    setResult(text);
+    const text = cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job));
+    if(!text){
+      setResult(EMPTY_MSG[lang], "empty");
+      $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
+      return;
+    }
+    setResult(text, "text");
     $("signStatus").textContent = "";
   }catch(e){
-    $("signStatus").textContent = (lang==="ur" ? "Tarjuma nahi hua, dobara try karo. " : "Translation failed, try again. ") + e.message;
+    $("signStatus").textContent = lang==="ur" ? "Tarjuma nahi hua, dobara try karo." : "Translation failed, try again.";
+  }finally{
+    setSignBusy(false);
   }
 }
-async function pollJob(id, path){
-  for(let i=0;i<40;i++){
-    await wait(2000);
-    const r = await fetch(CFG.proxyBaseUrl + path + encodeURIComponent(id));
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    const j = await r.json();
-    if(j.status==="completed" || j.text || j.transcript){
-      if(j.output && j.output.url) return j.output.url;
-      if(j.output && j.output.text) return j.output.text;
-      if(Array.isArray(j.segments) && j.segments.length) return j.segments.map(s=>s.text).join(" ");
-      return j.text || j.transcript || JSON.stringify(j.result||j.output||j);
-    }
-    if(j.status==="failed") throw new Error("job failed");
-  }
-  throw new Error("timeout");
+function setResult(t, kind){
+  resultKind = kind || "text";
+  lastText = resultKind === "empty" ? "" : t.replace(/\s*\(DEMO sample\)\s*$/,"").trim();
+  $("signResult").textContent = t;
+  $("btnSpeak").disabled = !lastText;
 }
-function setResult(t){ lastText = t.replace(/\s*\(DEMO sample\)\s*$/,""); $("signResult").textContent = t; }
-$("btnSample").onclick = async ()=>{
-  $("signStatus").textContent = lang==="ur" ? "Sample chal raha hai…" : "Playing sample…";
-  await translateClip(new Blob([],{type:"video/webm"}));
+$("btnSample").onclick = ()=>{
+  if(signBusy || (recorder && recorder.state === "recording")) return;
+  setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
+  $("signStatus").textContent = lang==="ur" ? "Ye sample jawab hai, asal tarjuma record karne se hoga." : "This is a sample answer; record a sign for a real translation.";
 };
 $("btnSpeak").onclick = ()=>{
   if(!lastText) return;
+  if(!("speechSynthesis" in window)){
+    $("signStatus").textContent = lang==="ur" ? "Is phone par awaz wala feature nahi hai." : "Speech is not available on this device.";
+    return;
+  }
   const u = new SpeechSynthesisUtterance(lastText);
   u.lang = "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
 
 // --- Text -> Sign ---
+let avatarToken = 0;
 async function showAvatar(text){
+  const token = ++avatarToken;
   showTab(false);
+  avatarCustom = true;
+  const video = $("avatarVideo");
+  video.pause(); video.removeAttribute("src"); video.load();
+  video.classList.add("hidden");
+  $("avatarFace").classList.remove("hidden");
   $("avatarCap").textContent = text;
   if(!LIVE){
     $("textStatus").textContent = lang==="ur" ? "DEMO mode: live mode mein yahan signing avatar video aayegi." : "DEMO mode: in live mode the signing avatar video plays here.";
     return;
   }
   $("textStatus").textContent = lang==="ur" ? "Avatar ban raha hai…" : "Generating avatar…";
+  $("btnSign").disabled = true;
   try{
-    const r = await fetch(CFG.proxyBaseUrl + "/sign/generations", {
+    const job = await fetchJson(CFG.proxyBaseUrl + "/sign/generations", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({model:"slg.3.md", input:{text}})
     });
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    const job = await r.json();
-    const url = await pollJob(job.id || job.job_id, "/sign/generations/");
-    $("avatarBox").innerHTML = '<video controls autoplay playsinline src="' + url + '"></video>';
+    const url = await pollJob(job.id || job.job_id, "/sign/generations/", "avatar", job);
+    if(token !== avatarToken) return;
+    if(!url) throw new Error("no avatar url");
+    video.src = url;
+    video.classList.remove("hidden");
+    $("avatarFace").classList.add("hidden");
     $("textStatus").textContent = "";
+    try{ await video.play(); }catch(e){}
   }catch(e){
-    $("textStatus").textContent = (lang==="ur" ? "Avatar nahi bana, dobara try karo. " : "Avatar failed, try again. ") + e.message;
+    if(token !== avatarToken) return;
+    video.classList.add("hidden");
+    $("avatarFace").classList.remove("hidden");
+    $("textStatus").textContent = lang==="ur" ? "Avatar nahi bana, dobara try karo." : "Avatar failed, try again.";
+  }finally{
+    if(token === avatarToken) $("btnSign").disabled = false;
   }
 }
 $("btnSign").onclick = ()=>{
   const t = $("textIn").value.trim();
-  if(!t){ $("textStatus").textContent = lang==="ur" ? "Pehle kuch likho." : "Type something first."; return; }
+  if(!t){ $("textStatus").textContent = lang==="ur" ? "Pehle kuch likho. Type something first." : "Type something first."; return; }
   showAvatar(t);
 };
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function blobToBase64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]||""); fr.onerror=rej; fr.readAsDataURL(blob); }); }
+$("btnSpeak").disabled = true;
 applyLang();
 </script>
 </body>
