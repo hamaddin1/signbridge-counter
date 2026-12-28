@@ -1,0 +1,53 @@
+// SignBridge Counter proxy — Cloudflare Worker (free tier, no card).
+// API key sirf Worker secret mein: wrangler secret put SIGN_SPEAK_API_KEY
+// App browser se key kabhi nahi bhejti; proxy server-side Bearer lagata hai.
+const UPSTREAM = "https://api.sign-speak.com/v1";
+const ALLOWED = [
+  /^\/sign\/translations$/,
+  /^\/sign\/translations\/[A-Za-z0-9_-]+$/,
+  /^\/sign\/generations$/,
+  /^\/sign\/generations\/[A-Za-z0-9_-]+$/,
+];
+const MAX_BODY = 25 * 1024 * 1024; // 25MB clip cap
+
+function cors(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin || "*",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin",
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "*";
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
+    if (url.pathname === "/health") {
+      return Response.json({ ok: true, keyConfigured: !!env.SIGN_SPEAK_API_KEY }, { headers: cors(origin) });
+    }
+    if (!ALLOWED.some((r) => r.test(url.pathname))) {
+      return Response.json({ error: "not_allowed" }, { status: 404, headers: cors(origin) });
+    }
+    if (!env.SIGN_SPEAK_API_KEY) {
+      return Response.json({ error: "key_not_configured" }, { status: 503, headers: cors(origin) });
+    }
+    const len = Number(request.headers.get("Content-Length") || 0);
+    if (len > MAX_BODY) return Response.json({ error: "clip_too_large" }, { status: 413, headers: cors(origin) });
+
+    const headers = new Headers();
+    headers.set("Authorization", "Bearer " + env.SIGN_SPEAK_API_KEY);
+    const ct = request.headers.get("Content-Type");
+    if (ct) headers.set("Content-Type", ct);
+
+    const upstream = await fetch(UPSTREAM + url.pathname + url.search, {
+      method: request.method,
+      headers,
+      body: request.method === "GET" ? undefined : request.body,
+    });
+    const out = new Headers(upstream.headers);
+    for (const [k, v] of Object.entries(cors(origin))) out.set(k, v);
+    return new Response(upstream.body, { status: upstream.status, headers: out });
+  },
+};

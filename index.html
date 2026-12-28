@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SignBridge Counter</title>
+<style>
+:root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:26px;margin:6px 0}.sub{color:var(--mut);font-size:15px;margin:0 0 10px}
+.badge{background:var(--acc);color:#1a1200;font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px}
+.badge.live{background:var(--acc2);color:#04150a}
+.lang{margin-left:auto;display:flex;gap:6px}
+.lang button{min-height:48px;min-width:64px;border-radius:12px;border:2px solid #33477a;background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
+.lang button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.tabs button{min-height:64px;border-radius:var(--rad);border:2px solid #33477a;background:var(--card);color:var(--ink);font-size:17px;font-weight:800;padding:10px}
+.tabs button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid #26365e;border-radius:var(--rad);padding:16px;margin:12px 0}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.big{min-height:72px;width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer}
+.rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
+.big:disabled{opacity:.45}
+.result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px}
+.note{color:var(--mut);font-size:14px}
+textarea{width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preset{min-height:76px;border-radius:var(--rad);border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:17px;font-weight:800;padding:10px;text-align:left;cursor:pointer}
+.preset small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:4px}
+.preset:active{border-color:var(--acc)}
+.avatar{height:220px;border-radius:14px;background:radial-gradient(circle at 50% 30%,#2b4476,#0e1830 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px}
+.avatar .face{font-size:64px;line-height:1}
+.avatar .cap{font-size:22px;font-weight:800}
+.status{font-size:15px;color:var(--acc);font-weight:700;min-height:22px}
+.hidden{display:none!important}
+footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.result{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>SignBridge Counter</h1>
+  <span id="modeBadge" class="badge">DEMO</span>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="langEn" class="on">English</button>
+    <button id="langUr">Roman Urdu</button>
+  </div>
+</header>
+<p class="sub" data-en="Two-way counter translator: sign to text and voice, text to signing avatar." data-ur="Do-tarfa counter translator: ishaaray se text aur awaz, text se ishaaron wala avatar."></p>
+
+<div class="tabs">
+  <button id="tabSign" class="on" data-en="🤟 Sign → Text" data-ur="🤟 Ishaara → Text"></button>
+  <button id="tabText" data-en="⌨️ Text → Sign" data-ur="⌨️ Text → Ishaara"></button>
+</div>
+
+<section id="panelSign" class="card">
+  <video id="cam" playsinline muted></video>
+  <div class="status" id="signStatus"></div>
+  <button class="big rec" id="btnRecord" data-en="● Record sign (max 20s)" data-ur="● Ishaara record karo (max 20s)"></button>
+  <button class="big alt" id="btnSample" data-en="Try a sample sign" data-ur="Sample ishaara try karo"></button>
+  <div class="card" style="background:#0e1830">
+    <div class="note" data-en="Translation" data-ur="Tarjuma"></div>
+    <div class="result" id="signResult">—</div>
+    <button class="big go" id="btnSpeak" data-en="🔊 Speak it" data-ur="🔊 Awaz sunao"></button>
+  </div>
+</section>
+
+<section id="panelText" class="card hidden">
+  <div class="avatar" id="avatarBox">
+    <div class="face">🧑‍🤝‍🧑</div>
+    <div class="cap" id="avatarCap" data-en="Signing avatar will appear here" data-ur="Ishaaron wala avatar yahan aayega"></div>
+  </div>
+  <div class="status" id="textStatus"></div>
+  <textarea id="textIn" maxlength="300" placeholder="Type a reply…"></textarea>
+  <button class="big go" id="btnSign" data-en="🤟 Show in sign" data-ur="🤟 Ishaaron mein dikhao"></button>
+</section>
+
+<section class="card">
+  <h2 style="margin:4px 0 10px" data-en="One-tap phrases" data-ur="Ek tap walay jumlay"></h2>
+  <div class="grid" id="presetGrid"></div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+<script src="config.js"></script>
+<script>
+"use strict";
+const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glance",maxClipSeconds:20};
+const LIVE = !!CFG.proxyBaseUrl;
+let lang = localStorage.getItem("sb-lang") || "en";
+const $ = id => document.getElementById(id);
+
+const PRESETS = [
+ ["I need help","Mujhe madad chahiye","🆘"],
+ ["I am Deaf, please write it down","Main behra hoon, likh kar dein","✍️"],
+ ["How much is this?","Ye kitne ka hai?","💰"],
+ ["I need this medicine","Mujhe ye dawa chahiye","💊"],
+ ["Call an ambulance","Ambulance bula dein","🚑"],
+ ["Where is the toilet?","Toilet kahan hai?","🚻"],
+ ["Please speak slowly","Ahista bolein","🐢"],
+ ["I want to pay by card","Card se payment karni hai","💳"],
+ ["Can you show me that one?","Wo wala dikha dein","👉"],
+ ["Thank you very much","Bohat shukriya","🙏"],
+ ["I do not understand","Mujhe samajh nahi aaya","🤔"],
+ ["Please wait a moment","Ek minute rukiye","⏳"]
+];
+const SAMPLES = [
+ "Hello, I need this medicine, please.",
+ "How much is this? I will pay by card.",
+ "Thank you, please write it down for me."
+];
+let sampleIdx = 0, lastText = "";
+
+function applyLang(){
+  document.querySelectorAll("[data-en]").forEach(el=>{ el.textContent = lang==="ur" ? el.dataset.ur : el.dataset.en; });
+  $("langEn").classList.toggle("on", lang==="en");
+  $("langUr").classList.toggle("on", lang==="ur");
+  $("textIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
+  $("foot").textContent = lang==="ur"
+    ? "SignBridge Counter — American Sign Language (ASL) ke liye hai. DEMO mode mein jawab sample hain; live mode mein Sign-Speak IRIS 5 API proxy ke zariye chalti hai, API key kabhi is page mein nahi hoti."
+    : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; in live mode the Sign-Speak IRIS 5 API runs through a proxy, the API key never lives in this page.";
+  renderPresets();
+  localStorage.setItem("sb-lang", lang);
+}
+function renderPresets(){
+  const g = $("presetGrid"); g.innerHTML = "";
+  PRESETS.forEach(p=>{
+    const b = document.createElement("button");
+    b.className = "preset";
+    b.innerHTML = p[2] + " " + (lang==="ur" ? p[1] : p[0]) + "<small>" + (lang==="ur" ? p[0] : p[1]) + "</small>";
+    b.onclick = ()=> showAvatar(p[0]);
+    g.appendChild(b);
+  });
+}
+$("langEn").onclick = ()=>{ lang="en"; applyLang(); };
+$("langUr").onclick = ()=>{ lang="ur"; applyLang(); };
+
+function showTab(sign){
+  $("panelSign").classList.toggle("hidden", !sign);
+  $("panelText").classList.toggle("hidden", sign);
+  $("tabSign").classList.toggle("on", sign);
+  $("tabText").classList.toggle("on", !sign);
+}
+$("tabSign").onclick = ()=>showTab(true);
+$("tabText").onclick = ()=>showTab(false);
+
+const badge = $("modeBadge");
+badge.textContent = LIVE ? "LIVE" : "DEMO";
+badge.classList.toggle("live", LIVE);
+
+// --- Sign -> Text ---
+let stream=null, recorder=null, chunks=[], recTimer=null;
+async function ensureCam(){
+  if(stream) return true;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+    $("cam").srcObject = stream; await $("cam").play();
+    return true;
+  }catch(e){
+    $("signStatus").textContent = lang==="ur" ? "Camera nahi khula. Sample try karo." : "Camera could not open. Try a sample.";
+    return false;
+  }
+}
+$("btnRecord").onclick = async ()=>{
+  if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
+  if(!(await ensureCam())) return;
+  chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+  recorder.onstop = ()=>{
+    clearTimeout(recTimer);
+    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 20s)" : "● Record sign (max 20s)";
+    translateClip(new Blob(chunks,{type:recorder.mimeType||"video/webm"}));
+  };
+  recorder.start();
+  $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
+  $("signStatus").textContent = lang==="ur" ? "Record ho raha hai…" : "Recording…";
+  recTimer = setTimeout(()=>{ if(recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||20)*1000);
+};
+async function translateClip(blob){
+  $("signStatus").textContent = lang==="ur" ? "Tarjuma ho raha hai…" : "Translating…";
+  if(!LIVE){
+    await wait(900);
+    setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + (lang==="ur" ? "  (DEMO sample)" : "  (DEMO sample)"));
+    $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
+    return;
+  }
+  try{
+    const fd = new FormData();
+    fd.append("file", blob, "sign.webm");
+    fd.append("model", CFG.model);
+    const r = await fetch(CFG.proxyBaseUrl + "/sign/translations", {method:"POST", body:fd});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const job = await r.json();
+    const text = await pollJob(job.id || job.job_id, "/sign/translations/");
+    setResult(text);
+    $("signStatus").textContent = "";
+  }catch(e){
+    $("signStatus").textContent = (lang==="ur" ? "Tarjuma nahi hua, dobara try karo. " : "Translation failed, try again. ") + e.message;
+  }
+}
+async function pollJob(id, path){
+  for(let i=0;i<40;i++){
+    await wait(2000);
+    const r = await fetch(CFG.proxyBaseUrl + path + encodeURIComponent(id));
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j = await r.json();
+    if(j.status==="completed" || j.text || j.transcript) return j.text || j.transcript || JSON.stringify(j.result||j);
+    if(j.status==="failed") throw new Error("job failed");
+  }
+  throw new Error("timeout");
+}
+function setResult(t){ lastText = t.replace(/\s*\(DEMO sample\)\s*$/,""); $("signResult").textContent = t; }
+$("btnSample").onclick = async ()=>{
+  $("signStatus").textContent = lang==="ur" ? "Sample chal raha hai…" : "Playing sample…";
+  await translateClip(new Blob([],{type:"video/webm"}));
+};
+$("btnSpeak").onclick = ()=>{
+  if(!lastText) return;
+  const u = new SpeechSynthesisUtterance(lastText);
+  u.lang = "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+};
+
+// --- Text -> Sign ---
+async function showAvatar(text){
+  showTab(false);
+  $("avatarCap").textContent = text;
+  if(!LIVE){
+    $("textStatus").textContent = lang==="ur" ? "DEMO mode: live mode mein yahan signing avatar video aayegi." : "DEMO mode: in live mode the signing avatar video plays here.";
+    return;
+  }
+  $("textStatus").textContent = lang==="ur" ? "Avatar ban raha hai…" : "Generating avatar…";
+  try{
+    const r = await fetch(CFG.proxyBaseUrl + "/sign/generations", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text})
+    });
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const job = await r.json();
+    const url = await pollJob(job.id || job.job_id, "/sign/generations/");
+    $("avatarBox").innerHTML = '<video controls autoplay playsinline src="' + url + '"></video>';
+    $("textStatus").textContent = "";
+  }catch(e){
+    $("textStatus").textContent = (lang==="ur" ? "Avatar nahi bana, dobara try karo. " : "Avatar failed, try again. ") + e.message;
+  }
+}
+$("btnSign").onclick = ()=>{
+  const t = $("textIn").value.trim();
+  if(!t){ $("textStatus").textContent = lang==="ur" ? "Pehle kuch likho." : "Type something first."; return; }
+  showAvatar(t);
+};
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+applyLang();
+</script>
+</body>
+</html>

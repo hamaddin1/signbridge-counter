@@ -1,0 +1,6 @@
+.env
+.env.local
+*.key
+.dev.vars
+node_modules/
+.wrangler/
