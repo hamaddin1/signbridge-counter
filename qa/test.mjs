@@ -72,7 +72,7 @@ t('ASL honesty footer', html.includes('American Sign Language (ASL)'));
 t('demo sample label', html.includes('DEMO sample'));
 t('textarea maxlength', html.includes('maxlength="300"'));
 t('no external CDN', !/https?:\/\/cdn/.test(html));
-t('config loaded', html.includes('src="config.js"'));
+t('config loaded', html.includes('src="config.js?v=15"'));
 t('busy/race guards', html.includes('signBusy') && html.includes('avatarToken'));
 t('live button + webrtc', html.includes('btnLive') && html.includes('RTCPeerConnection') && html.includes('sign-speak-events'));
 t('live mint via proxy, key nahi', html.includes('/realtime/client_secrets') && !html.includes('SIGN_SPEAK_API_KEY'));
@@ -106,7 +106,7 @@ t('speak voice khaali ho to default en-US', html.includes('|| null;') && html.in
 t('cancel sirf bolte/queue par + 80ms waqfa', html.includes('const wasSpeaking = speaking || ("speechSynthesis" in window') && html.includes('if(wasSpeaking)') && html.includes('setTimeout(attempt, 80)'));
 t('auto voice toggle default ON', html.includes('id="btnAutoVoice"') && html.includes('let autoVoiceOn = true') && html.includes('Auto voice: ON') && html.includes('Khud awaz: '));
 t('auto voice sirf asal result par', html.includes('if(autoVoiceOn && lastText && (resultKind === "text" || resultKind === "sample"))') && html.includes('speakText(lastText, true)'));
-t('auto OFF par manual speak phir bhi chale', html.includes('$("btnSpeak").onclick = ()=>{ if(lastText) speakText(lastText, false); };'));
+t('auto OFF par manual speak phir bhi chale', html.includes('speakText(lastText, false);'));
 t('naya result purani awaz roke', html.includes('const token = ++speechToken') && html.includes('Naya result purani awaz rok kar bolega'));
 t('sample placeholder dono zuban + switch par badle', html.includes('setResult("Playing sample sign…", "pending", "Sample ishaara chal raha hai…")') && html.includes('lastPendingUr'));
 
@@ -123,6 +123,15 @@ t('voice fail wajah ke saath dikhta hai', html.includes('Server se awaz nahi aay
 t('phone roke to play button backup', html.includes('NotAllowedError') && html.includes('speechAudio.controls = true') && html.includes('Neeche play wala button dabao'));
 t('result par mp3 prefetch cache mein', html.includes('fetchSpeechBlob(lastText).catch') && html.includes('speechInFlight'));
 t('awaz shuru na ho to chup chaap nahi, fail', html.includes('audio did not start') && html.includes('addEventListener("playing", onPlaying)'));
-t('voice status dono zuban switch par badle', html.includes('voiceStatus:{en:"",ur:""}') && html.includes('renderStatus("voiceStatus")'));
+t('voice status dono zuban switch par badle', html.includes('voiceStatus:{en:VOICE_STATUS_DEFAULT.en, ur:VOICE_STATUS_DEFAULT.ur}') && html.includes('renderStatus("voiceStatus")'));
+t('v15 version badge upar dikhta hai', html.includes('id="versionBadge"') && html.includes('>v15</span>') && html.includes('<title>SignBridge Counter v15</title>'));
+t('config cache-busting v15', html.includes('<script src="config.js?v=15"></script>') && !html.includes('<script src="config.js"></script>'));
+t('voice status Speak button se upar hai', html.indexOf('id="voiceStatus"') < html.indexOf('id="btnSpeak"'));
+t('voice status bara saaf dabba', html.includes('#voiceStatus{font-size:20px;font-weight:900;color:#ffd54a') && html.includes('.status{font-size:18px;color:#ffd54a'));
+t('speak tap par foran status check se pehle', html.indexOf('Speak dab gaya, awaz shuru kar raha hai') < html.indexOf('if(!lastText){') && html.includes('Tap hote hi foran status, kisi check se pehle'));
+t('speakText sab se pehle status likhta hai', html.indexOf('Awaz shuru kar raha hai…")') < html.indexOf('const clean = String(text'));
+t('speak button kabhi disabled nahi', !html.includes('$("btnSpeak").disabled = true') && !html.includes('btn.disabled = speaking') && html.includes('btn.disabled = false;'));
+t('voice status kabhi khaali nahi, default message', html.includes('VOICE_STATUS_DEFAULT') && html.includes('Awaz ka status yahan aayega') && !html.includes('setVoiceStatus("","")'));
+t('tarjuma na ho to bhi status aata hai', html.includes('Abhi tarjuma nahi hai. Pehle ishaara karo'));
 console.log(`\nQA: ${pass}/${pass+fail} pass`);
 process.exit(fail?1:0);
