@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v15</title>
+<title>SignBridge Counter v16</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -44,7 +44,7 @@ textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px
 .vidctl button{min-height:56px;min-width:0;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-weight:800;font-size:16px;padding:10px;cursor:pointer;overflow-wrap:anywhere}
 .vidctl button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
 .status{font-size:18px;color:#ffd54a;font-weight:800;min-height:26px;max-width:100%;overflow-wrap:anywhere}
-#voiceStatus{font-size:20px;font-weight:900;color:#ffd54a;background:#0e1830;border:2px solid var(--acc);border-radius:12px;padding:10px;margin-top:10px;min-height:30px;line-height:1.35}
+#voiceStatus,#textVoiceStatus{font-size:20px;font-weight:900;color:#ffd54a;background:#0e1830;border:2px solid var(--acc);border-radius:12px;padding:10px;margin-top:10px;min-height:30px;line-height:1.35}
 .progress{height:8px;border-radius:999px;background:#0e1830;overflow:hidden;margin:6px 0 2px}
 .progress i{display:block;height:100%;width:40%;border-radius:999px;background:var(--acc);animation:slide 1.1s ease-in-out infinite alternate}
 @keyframes slide{from{margin-left:0}to{margin-left:60%}}
@@ -58,7 +58,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v15</span>
+  <span id="versionBadge" class="badge version">v16</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -107,6 +107,9 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
   <div class="progress hidden" id="avatarProgress"><i></i></div>
   <textarea id="textIn" maxlength="300" placeholder="Type a reply…"></textarea>
   <div id="charCount" class="note">0 / 300</div>
+  <div class="status" id="textVoiceStatus" aria-live="polite">🔊 Awaz ka status yahan aayega</div>
+  <button class="big go" id="btnTextSpeak" data-en="🔊 Speak this text" data-ur="🔊 Likha hua sunao"></button>
+  <button type="button" class="autovoice on" id="btnAutoVoiceText" aria-pressed="true">🔊 Auto voice: ON</button>
   <button class="big go" id="btnSign" data-en="🤟 Show in sign" data-ur="🤟 Ishaaron mein dikhao"></button>
 </section>
 
@@ -117,7 +120,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=15"></script>
+<script src="config.js?v=16"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -185,15 +188,23 @@ let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}, voiceStatus
 let speaking = false;
 let autoVoiceOn = true; // naya tarjuma aate hi khud awaz, default ON
 function renderAutoVoice(){
-  const b = $("btnAutoVoice");
-  b.textContent = lang==="ur"
-    ? "🔊 Khud awaz: " + (autoVoiceOn ? "ON" : "OFF")
-    : "🔊 Auto voice: " + (autoVoiceOn ? "ON" : "OFF");
-  b.classList.toggle("on", autoVoiceOn);
-  b.setAttribute("aria-pressed", autoVoiceOn ? "true" : "false");
+  // Auto voice wala button dono tabs mein hai, dono hamesha ek jaisay dikhte hain.
+  ["btnAutoVoice","btnAutoVoiceText"].forEach(id=>{
+    const b = $(id);
+    if(!b) return;
+    b.textContent = lang==="ur"
+      ? "🔊 Khud awaz: " + (autoVoiceOn ? "ON" : "OFF")
+      : "🔊 Auto voice: " + (autoVoiceOn ? "ON" : "OFF");
+    b.classList.toggle("on", autoVoiceOn);
+    b.setAttribute("aria-pressed", autoVoiceOn ? "true" : "false");
+  });
 }
 function setStatus(id,en,ur){ statusMsg[id] = {en:en||"", ur:ur||en||""}; renderStatus(id); }
-function renderStatus(id){ $(id).textContent = lang==="ur" ? statusMsg[id].ur : statusMsg[id].en; }
+function renderStatus(id){
+  $(id).textContent = lang==="ur" ? statusMsg[id].ur : statusMsg[id].en;
+  // Awaz ka status dono tabs mein dikhta hai, taake Text tab par bhi pata chale.
+  if(id === "voiceStatus" && $("textVoiceStatus")) $("textVoiceStatus").textContent = $(id).textContent;
+}
 function renderStatuses(){ renderStatus("signStatus"); renderStatus("textStatus"); renderStatus("voiceStatus"); }
 function setVoiceStatus(en,ur){ setStatus("voiceStatus", en, ur); }
 
@@ -211,7 +222,10 @@ function applyLang(){
   renderResult();
   renderCaption();
   renderStatuses();
-  if(speaking) $("btnSpeak").textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  if(speaking){
+    $("btnSpeak").textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+    $("btnTextSpeak").textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  }
   renderAutoVoice();
   if(liveState!=="off") liveBtnLabel();
   $("langEn").classList.toggle("on", lang==="en");
@@ -238,7 +252,13 @@ function renderPresets(){
     const s = document.createElement("small");
     s.textContent = lang==="ur" ? p[0] : p[1];
     b.appendChild(s);
-    b.onclick = ()=>{ $("textIn").value = p[0]; updateCounter(); showAvatar(p[0], p[1]); };
+    b.addEventListener("pointerdown", primeSpeechAudio);
+    b.onclick = ()=>{
+      $("textIn").value = p[0]; updateCounter(); showAvatar(p[0], p[1]);
+      // Neeche wala jumla dabate hi us ki awaz bhi aaye, Auto voice ON ho to.
+      if(autoVoiceOn) speakText(p[0], true);
+      else setVoiceStatus("Auto voice is OFF. Tap Speak this text to hear it.", "Khud awaz OFF hai. Sunne ke liye Likha hua sunao dabao.");
+    };
     g.appendChild(b);
   });
 }
@@ -573,17 +593,26 @@ function primeSpeechAudio(){
     }
   }catch(e){ if(!speaking) speechAudio.muted = false; }
 }
-["btnLive","btnRecord","btnSample","btnAutoVoice"].forEach(id=>{
+["btnLive","btnRecord","btnSample","btnAutoVoice","btnAutoVoiceText"].forEach(id=>{
   $(id).addEventListener("pointerdown", primeSpeechAudio);
 });
 function renderSpeakBtn(){
-  const btn = $("btnSpeak");
   // Button kabhi disabled nahi: disabled button dabane par phone kuch nahi
   // dikhata tha, user ko lagta tha app khaamosh hai. Ab har tap par status aata hai.
-  btn.disabled = false;
-  btn.textContent = speaking
-    ? (lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…")
-    : (lang==="ur" ? btn.dataset.ur : btn.dataset.en);
+  ["btnSpeak","btnTextSpeak"].forEach(id=>{
+    const btn = $(id);
+    if(!btn) return;
+    btn.disabled = false;
+    btn.textContent = speaking
+      ? (lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…")
+      : (lang==="ur" ? btn.dataset.ur : btn.dataset.en);
+  });
+}
+function placeVoiceAudioForVisiblePanel(){
+  // Play wala backup button usi tab mein dikhe jo abhi khula hai.
+  const anchor = $("panelText").classList.contains("hidden") ? $("voiceStatus") : $("textVoiceStatus");
+  if(anchor && speechAudio.parentNode !== anchor.parentNode) anchor.after(speechAudio);
+  else if(anchor && speechAudio.previousElementSibling !== anchor) anchor.after(speechAudio);
 }
 function stopSpeechAudio(){
   primeToken++;
@@ -823,6 +852,7 @@ async function speakText(text, isAuto){
           // Phone ne khud awaz rok di: play button dikhao, user ka tap pakka chalata hai.
           speaking = false;
           speechIsAuto = false;
+          placeVoiceAudioForVisiblePanel();
           speechAudio.controls = true;
           speechAudio.classList.remove("hidden");
           renderSpeakBtn();
@@ -856,11 +886,23 @@ speechAudio.addEventListener("ended", ()=>{
     setVoiceStatus("Voice finished ✓", "Awaz khatam ✓");
   }
 });
-$("btnAutoVoice").onclick = ()=>{
+$("btnTextSpeak").onclick = ()=>{
+  // Tap hote hi foran status, kisi check se pehle.
+  setVoiceStatus("🔊 Speak tapped, starting voice…", "🔊 Speak dab gaya, awaz shuru kar raha hai…");
+  const t = $("textIn").value.trim();
+  if(!t){
+    setVoiceStatus("Type something first, then tap Speak this text.", "Pehle kuch likho, phir Likha hua sunao dabao.");
+    return;
+  }
+  speakText(t, false);
+};
+function toggleAutoVoice(){
   autoVoiceOn = !autoVoiceOn;
   renderAutoVoice();
   if(!autoVoiceOn && speaking && speechIsAuto) stopSpeech();
-};
+}
+$("btnAutoVoice").onclick = toggleAutoVoice;
+$("btnAutoVoiceText").onclick = toggleAutoVoice;
 
 // --- Text -> Sign ---
 // Avatar video tez lagti hai, is liye default speed 0.6x (ahista) hai; user Normal kar sakta hai.
@@ -954,6 +996,8 @@ $("btnSign").onclick = ()=>{
   const t = $("textIn").value.trim();
   if(!t){ setStatus("textStatus","Type something first.","Pehle kuch likho."); return; }
   showAvatar(t);
+  // Likha hua jumla avatar ke saath awaz mein bhi aaye, Auto voice ON ho to.
+  if(autoVoiceOn) speakText(t, true);
 };
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function blobToBase64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]||""); fr.onerror=rej; fr.readAsDataURL(blob); }); }
