@@ -78,5 +78,11 @@ t('live mint via proxy, key nahi', html.includes('/realtime/client_secrets') && 
 t('live start/stop/delta/done', ['slr.start','slr.stop','slr.transcript.delta','slr.transcript.done','session.admitted'].every(x=>html.includes(x)));
 t('live audio section pehle', html.indexOf('addTransceiver("audio")') < html.indexOf('addTrack(t, stream)'));
 t('live fallback clip maujood', html.includes('record a clip instead') && html.includes('/sign/translations'));
+t('avatar speed default 0.6x ahista', html.includes('store.get("sb-avatar-speed") === "1" ? 1 : 0.6') && html.includes('playbackRate = avatarSpeed'));
+t('speed button Slow/Normal dono zuban', html.includes('id="btnSpeedSlow"') && html.includes('id="btnSpeedNormal"') && html.includes('Ahista (0.6x)') && html.includes('Normal (1x)'));
+t('speed choice saved', html.includes('store.set("sb-avatar-speed"'));
+t('speed nayi video par bhi lagti hai', html.includes('addEventListener("loadedmetadata", applyAvatarSpeed)') && html.indexOf('video.src = url') < html.indexOf('applyAvatarSpeed();\n    video.classList.remove'));
+t('video khatam par replay button', html.includes('id="btnReplay"') && html.includes('addEventListener("ended"') && html.includes('Dobara chalao'));
+t('replay shuru se chalata hai', html.includes('video.currentTime = 0'));
 console.log(`\nQA: ${pass}/${pass+fail} pass`);
 process.exit(fail?1:0);
