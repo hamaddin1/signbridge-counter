@@ -189,10 +189,11 @@ async function translateClip(blob){
     return;
   }
   try{
-    const fd = new FormData();
-    fd.append("file", blob, "sign.webm");
-    fd.append("model", CFG.model);
-    const r = await fetch(CFG.proxyBaseUrl + "/sign/translations", {method:"POST", body:fd});
+    const data = await blobToBase64(blob);
+    const r = await fetch(CFG.proxyBaseUrl + "/sign/translations", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({model: CFG.model, input:{data, mime_type: blob.type || "video/webm"}})
+    });
     if(!r.ok) throw new Error("HTTP "+r.status);
     const job = await r.json();
     const text = await pollJob(job.id || job.job_id, "/sign/translations/");
@@ -208,7 +209,12 @@ async function pollJob(id, path){
     const r = await fetch(CFG.proxyBaseUrl + path + encodeURIComponent(id));
     if(!r.ok) throw new Error("HTTP "+r.status);
     const j = await r.json();
-    if(j.status==="completed" || j.text || j.transcript) return j.text || j.transcript || JSON.stringify(j.result||j);
+    if(j.status==="completed" || j.text || j.transcript){
+      if(j.output && j.output.url) return j.output.url;
+      if(j.output && j.output.text) return j.output.text;
+      if(Array.isArray(j.segments) && j.segments.length) return j.segments.map(s=>s.text).join(" ");
+      return j.text || j.transcript || JSON.stringify(j.result||j.output||j);
+    }
     if(j.status==="failed") throw new Error("job failed");
   }
   throw new Error("timeout");
@@ -236,7 +242,7 @@ async function showAvatar(text){
   try{
     const r = await fetch(CFG.proxyBaseUrl + "/sign/generations", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({text})
+      body: JSON.stringify({model:"slg.3.md", input:{text}})
     });
     if(!r.ok) throw new Error("HTTP "+r.status);
     const job = await r.json();
@@ -253,6 +259,7 @@ $("btnSign").onclick = ()=>{
   showAvatar(t);
 };
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function blobToBase64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]||""); fr.onerror=rej; fr.readAsDataURL(blob); }); }
 applyLang();
 </script>
 </body>
