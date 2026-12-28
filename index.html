@@ -165,6 +165,14 @@ function renderCaption(){
   $("avatarCap").textContent = (lang === "ur" && lastCaptionUr) ? lastCaptionUr : lastCaptionEn;
 }
 
+// Har status/error message dono zuban mein yaad rakho, taake language
+// badalte hi screen wala message bhi usi zuban mein ho jaye.
+let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}};
+let speaking = false;
+function setStatus(id,en,ur){ statusMsg[id] = {en:en||"", ur:ur||en||""}; renderStatus(id); }
+function renderStatus(id){ $(id).textContent = lang==="ur" ? statusMsg[id].ur : statusMsg[id].en; }
+function renderStatuses(){ renderStatus("signStatus"); renderStatus("textStatus"); }
+
 function updateCounter(){
   $("charCount").textContent = $("textIn").value.length + " / 300";
 }
@@ -178,6 +186,9 @@ function applyLang(){
   }
   renderResult();
   renderCaption();
+  renderStatuses();
+  if(speaking) $("btnSpeak").textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  if(liveState!=="off") liveBtnLabel();
   $("langEn").classList.toggle("on", lang==="en");
   $("langUr").classList.toggle("on", lang==="ur");
   $("textIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
@@ -314,7 +325,7 @@ async function ensureCam(){
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     camPlaceholder(true);
-    $("signStatus").textContent = lang==="ur" ? "Is browser mein camera nahi khul sakta. Sample try karo." : "Camera is not available in this browser. Try a sample.";
+    setStatus("signStatus","Camera is not available in this browser. Try a sample.","Is browser mein camera nahi khul sakta. Sample try karo.");
     return false;
   }
   try{
@@ -327,7 +338,7 @@ async function ensureCam(){
   }catch(e){
     stream = null;
     camPlaceholder(true);
-    $("signStatus").textContent = lang==="ur" ? "Camera nahi khula. Camera ki ijazat do, ya sample try karo." : "Camera could not open. Allow camera permission, or try a sample.";
+    setStatus("signStatus","Camera could not open. Allow camera permission, or try a sample.","Camera nahi khula. Camera ki ijazat do, ya sample try karo.");
     return false;
   }
 }
@@ -335,7 +346,7 @@ $("btnRecord").onclick = async ()=>{
   if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
   if(signBusy || camOpening) return;
   if(typeof MediaRecorder === "undefined"){
-    $("signStatus").textContent = lang==="ur" ? "Is browser mein video record nahi ho sakti. Sample try karo." : "Video recording is not supported in this browser. Try a sample.";
+    setStatus("signStatus","Video recording is not supported in this browser. Try a sample.","Is browser mein video record nahi ho sakti. Sample try karo.");
     return;
   }
   camOpening = true;
@@ -351,14 +362,14 @@ $("btnRecord").onclick = async ()=>{
     if(mime) recOpts.mimeType = mime;
     recorder = new MediaRecorder(stream, recOpts);
   }catch(e){
-    $("signStatus").textContent = lang==="ur" ? "Recording shuru nahi hui, dobara try karo." : "Recording could not start, try again.";
+    setStatus("signStatus","Recording could not start, try again.","Recording shuru nahi hui, dobara try karo.");
     return;
   }
   recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
   recorder.onerror = ()=>{
     clearTimeout(recTimer);
     $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 12s)" : "● Record sign (max 12s)";
-    $("signStatus").textContent = lang==="ur" ? "Recording mein masla aaya, dobara try karo." : "Recording hit a problem, try again.";
+    setStatus("signStatus","Recording hit a problem, try again.","Recording mein masla aaya, dobara try karo.");
   };
   recorder.onstop = ()=>{
     clearTimeout(recTimer);
@@ -366,7 +377,7 @@ $("btnRecord").onclick = async ()=>{
     const type = (recorder.mimeType || "video/webm").split(";")[0].trim() || "video/webm";
     const blob = new Blob(chunks, {type});
     if(!blob.size){
-      $("signStatus").textContent = lang==="ur" ? "Video khaali record hui, dobara try karo." : "The clip came out empty, try again.";
+      setStatus("signStatus","The clip came out empty, try again.","Video khaali record hui, dobara try karo.");
       return;
     }
     translateClip(blob);
@@ -374,7 +385,7 @@ $("btnRecord").onclick = async ()=>{
   setResult(lang==="ur" ? "Record ho raha hai…" : "Recording…", "pending");
   recorder.start();
   $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
-  $("signStatus").textContent = lang==="ur" ? "Record ho raha hai…" : "Recording…";
+  setStatus("signStatus","Recording…","Record ho raha hai…");
   recTimer = setTimeout(()=>{ if(recorder && recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||12)*1000);
 };
 // Progress: guzra waqt seconds mein dikhao taake wait andaza ho, khaali screen na lage.
@@ -383,7 +394,7 @@ let progressTimer = null, progressStart = 0, progressStage = null;
 function renderProgress(){
   if(!progressStage) return;
   const secs = Math.max(0, Math.floor((Date.now() - progressStart) / 1000));
-  $("signStatus").textContent = (lang==="ur" ? progressStage.ur : progressStage.en) + " " + secs + "s";
+  setStatus("signStatus", progressStage.en + " " + secs + "s", progressStage.ur + " " + secs + "s");
 }
 function startProgress(stage){
   progressStart = Date.now();
@@ -401,12 +412,12 @@ function stopProgress(){
 }
 async function translateClip(blob){
   setSignBusy(true);
-  $("signStatus").textContent = lang==="ur" ? "Tarjuma ho raha hai…" : "Translating…";
+  setStatus("signStatus","Translating…","Tarjuma ho raha hai…");
   try{
     if(!LIVE){
       await wait(900);
       { const si = sampleIdx++ % SAMPLES.length; setResult(SAMPLES[si] + "  (DEMO sample)", "sample", SAMPLES_UR[si]); }
-      $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
+      setStatus("signStatus","DEMO mode: this is a sample answer.","DEMO mode: ye sample jawab hai.");
       return;
     }
     const kb = Math.max(1, Math.round(blob.size/1024));
@@ -428,14 +439,14 @@ async function translateClip(blob){
     }
     if(!text){
       setResult(EMPTY_MSG[lang], "empty");
-      $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
+      setStatus("signStatus","Please record again and try again.","Dobara record karke try karo.");
       return;
     }
     setResult(text, "text");
-    $("signStatus").textContent = "";
+    setStatus("signStatus","","");
   }catch(e){
     setResult(lang==="ur" ? "Tarjuma nahi hua, dobara try karo." : "Translation failed, try again.", "empty");
-    $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
+    setStatus("signStatus","Please record again and try again.","Dobara record karke try karo.");
   }finally{
     stopProgress();
     setSignBusy(false);
@@ -455,12 +466,12 @@ $("btnSample").onclick = async ()=>{
   if(signBusy || (recorder && recorder.state === "recording")) return;
   if(!LIVE){
     { const si = sampleIdx++ % SAMPLES.length; setResult(SAMPLES[si] + "  (DEMO sample)", "sample", SAMPLES_UR[si]); }
-    $("signStatus").textContent = lang==="ur" ? "Ye sample jawab hai, asal tarjuma record karne se hoga." : "This is a sample answer; record a sign for a real translation.";
+    setStatus("signStatus","This is a sample answer; record a sign for a real translation.","Ye sample jawab hai, asal tarjuma record karne se hoga.");
     return;
   }
   setSignBusy(true);
   setResult(lang==="ur" ? "Sample ishaara chal raha hai…" : "Playing sample sign…", "pending");
-  $("signStatus").textContent = lang==="ur" ? "Sample clip load ho rahi hai…" : "Loading sample clip…";
+  setStatus("signStatus","Loading sample clip…","Sample clip load ho rahi hai…");
   try{
     const r = await fetch("sample.mp4");
     if(!r.ok) throw new Error("sample load failed");
@@ -472,45 +483,92 @@ $("btnSample").onclick = async ()=>{
     cam.loop = true;
     camPlaceholder(false);
     try{ await cam.play(); }catch(e){}
-    $("signStatus").textContent = lang==="ur" ? "Ye asal ASL sample hai, is ka tarjuma ho raha hai…" : "This is a real ASL sample, translating it now…";
+    setStatus("signStatus","This is a real ASL sample, translating it now…","Ye asal ASL sample hai, is ka tarjuma ho raha hai…");
     await translateClip(new Blob([blob], {type:"video/mp4"}));
   }catch(e){
     setResult(lang==="ur" ? "Sample clip load nahi hui, dobara try karo." : "Sample clip could not load, try again.", "empty");
-    $("signStatus").textContent = "";
+    setStatus("signStatus","","");
   }finally{
     setSignBusy(false);
   }
 };
+// Awaz pehle se tayyar rakho: kuch phone par voices dair se aati hain,
+// aur pehli dafa speak khaali chala jata hai. Is liye page khulte hi
+// voices load kar lo aur jab nayi voices aayein to English wali chun lo.
+let speechVoice = null;
+function loadVoices(){
+  try{
+    const vs = speechSynthesis.getVoices();
+    speechVoice = vs.find(v=>v.lang && /^en[-_]/i.test(v.lang))
+      || vs.find(v=>v.lang && v.lang.startsWith("en")) || speechVoice;
+  }catch(e){}
+}
+if("speechSynthesis" in window){
+  loadVoices();
+  try{ speechSynthesis.addEventListener("voiceschanged", loadVoices); }
+  catch(e){ speechSynthesis.onvoiceschanged = loadVoices; }
+}
 $("btnSpeak").onclick = ()=>{
-  if(!lastText) return;
-  const ur = lang==="ur";
+  if(!lastText || speaking) return;
   if(!("speechSynthesis" in window)){
-    $("signStatus").textContent = ur ? "Is phone par awaz wala feature nahi hai." : "Speech is not available on this device.";
+    setStatus("signStatus","Speech is not available on this device.","Is phone par awaz wala feature nahi hai.");
     return;
   }
+  loadVoices();
   const btn = $("btnSpeak");
-  const oldLabel = btn.textContent;
-  const u = new SpeechSynthesisUtterance(lastText);
-  u.lang = "en-US"; // tarjuma English mein hai, is liye awaz bhi English
-  try{
-    const voice = speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith("en"));
-    if(voice) u.voice = voice;
-  }catch(e){}
-  u.onstart = ()=>{
-    btn.disabled = true;
-    btn.textContent = ur ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  speaking = true;
+  btn.disabled = true;
+  btn.textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  let attempts = 0, started = false, keepAlive = null;
+  const finish = ok=>{
+    speaking = false;
+    clearInterval(keepAlive);
+    btn.disabled = !lastText;
+    btn.textContent = lang==="ur" ? btn.dataset.ur : btn.dataset.en;
+    if(!ok) setStatus("signStatus",
+      "Could not play speech. Turn sound on and try again.",
+      "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
   };
-  const done = ()=>{ btn.disabled = !lastText; btn.textContent = oldLabel; };
-  u.onend = done;
-  u.onerror = ()=>{
-    done();
-    $("signStatus").textContent = ur
-      ? "Awaz nahi chal saki. Phone ka sound on karke dobara try karo."
-      : "Could not play speech. Turn sound on and try again.";
+  const attempt = ()=>{
+    attempts++;
+    started = false;
+    const u = new SpeechSynthesisUtterance(lastText);
+    u.lang = "en-US"; // tarjuma English mein hai, is liye awaz bhi English
+    u.rate = 0.95;
+    try{ if(speechVoice) u.voice = speechVoice; }catch(e){ speechVoice = null; }
+    let settled = false;
+    u.onstart = ()=>{ started = true; };
+    u.onend = ()=>{ if(!settled){ settled = true; finish(true); } };
+    u.onerror = ()=>{
+      if(settled) return;
+      settled = true;
+      // Ek dafa fail ho jaye to app khud dobara try kare, user ko nahi dabana parega.
+      if(attempts < 2){ try{ speechSynthesis.cancel(); }catch(e){} setTimeout(attempt, 250); }
+      else finish(false);
+    };
+    try{ speechSynthesis.resume(); }catch(e){}
+    try{ speechSynthesis.speak(u); }
+    catch(e){
+      if(settled) return;
+      settled = true;
+      if(attempts < 2) setTimeout(attempt, 250);
+      else finish(false);
+      return;
+    }
+    // Kuch phone par awaz shuru hi nahi hoti aur error bhi nahi aata:
+    // 1.2 second mein start na ho to ek dafa khud dobara try karo.
+    setTimeout(()=>{
+      if(started || settled) return;
+      settled = true;
+      try{ speechSynthesis.cancel(); }catch(e){}
+      if(attempts < 2) attempt();
+      else finish(false);
+    }, 1200);
   };
-  speechSynthesis.cancel();
-  try{ speechSynthesis.resume(); }catch(e){}
-  speechSynthesis.speak(u);
+  // Lambi awaz beech mein ruk jaye to resume karte raho.
+  keepAlive = setInterval(()=>{ try{ speechSynthesis.resume(); }catch(e){} }, 5000);
+  try{ speechSynthesis.cancel(); }catch(e){}
+  attempt();
 };
 
 // --- Text -> Sign ---
@@ -535,14 +593,14 @@ $("avatarVideo").addEventListener("canplay", ()=>{
   $("avatarProgress").classList.add("hidden");
   $("avatarFace").classList.add("hidden");
   $("avatarVideo").classList.remove("hidden");
-  if(/load/i.test($("textStatus").textContent)) $("textStatus").textContent = "";
+  if(/load/i.test(statusMsg.textStatus.en)) setStatus("textStatus","","");
 });
 $("avatarVideo").addEventListener("error", ()=>{
   if(!$("avatarVideo").getAttribute("src")) return;
   $("avatarProgress").classList.add("hidden");
   $("avatarVideo").classList.add("hidden");
   $("avatarFace").classList.remove("hidden");
-  $("textStatus").textContent = lang==="ur" ? "Avatar video load nahi ho saki. Dobara try karo." : "Avatar video failed to load. Try again.";
+  setStatus("textStatus","Avatar video failed to load. Try again.","Avatar video load nahi ho saki. Dobara try karo.");
 });
 $("btnReplay").onclick = async ()=>{
   const video = $("avatarVideo");
@@ -565,11 +623,11 @@ async function showAvatar(text, urText){
   renderCaption();
   if(!LIVE){
     $("avatarProgress").classList.add("hidden");
-    $("textStatus").textContent = lang==="ur" ? "DEMO mode: live mode mein yahan signing avatar video aayegi." : "DEMO mode: in live mode the signing avatar video plays here.";
+    setStatus("textStatus","DEMO mode: in live mode the signing avatar video plays here.","DEMO mode: live mode mein yahan signing avatar video aayegi.");
     return;
   }
   $("avatarProgress").classList.remove("hidden");
-  $("textStatus").textContent = lang==="ur" ? "Avatar ban raha hai…" : "Generating avatar…";
+  setStatus("textStatus","Generating avatar…","Avatar ban raha hai…");
   $("btnSign").disabled = true;
   try{
     const job = await fetchJson(CFG.proxyBaseUrl + "/sign/generations", {
@@ -582,20 +640,20 @@ async function showAvatar(text, urText){
     video.src = url;
     applyAvatarSpeed();
     // Video tab dikhao jab canplay ho jaye, us se pehle face + spinner rehta hai (kala frame nahi).
-    $("textStatus").textContent = lang==="ur" ? "Avatar video load ho rahi hai…" : "Loading avatar video…";
+    setStatus("textStatus","Loading avatar video…","Avatar video load ho rahi hai…");
     try{ await video.play(); }catch(e){}
     if(video.readyState >= 3){
       $("avatarProgress").classList.add("hidden");
       $("avatarFace").classList.add("hidden");
       video.classList.remove("hidden");
-      $("textStatus").textContent = "";
+      setStatus("textStatus","","");
     }
   }catch(e){
     if(token !== avatarToken) return;
     $("avatarProgress").classList.add("hidden");
     video.classList.add("hidden");
     $("avatarFace").classList.remove("hidden");
-    $("textStatus").textContent = lang==="ur" ? "Avatar nahi bana, dobara try karo." : "Avatar failed, try again.";
+    setStatus("textStatus","Avatar failed, try again.","Avatar nahi bana, dobara try karo.");
   }finally{
     if(token === avatarToken) $("btnSign").disabled = false;
   }
@@ -603,7 +661,7 @@ async function showAvatar(text, urText){
 $("textIn").addEventListener("input", updateCounter);
 $("btnSign").onclick = ()=>{
   const t = $("textIn").value.trim();
-  if(!t){ $("textStatus").textContent = lang==="ur" ? "Pehle kuch likho. Type something first." : "Type something first."; return; }
+  if(!t){ setStatus("textStatus","Type something first.","Pehle kuch likho."); return; }
   showAvatar(t);
 };
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
@@ -623,7 +681,7 @@ function liveBtnLabel(){
 }
 async function liveConnect(){
   liveState="connecting"; liveBtnLabel();
-  $("signStatus").textContent = lang==="ur" ? "Live session khul raha hai, kuch second…" : "Opening live session, a few seconds…";
+  setStatus("signStatus","Opening live session, a few seconds…","Live session khul raha hai, kuch second…");
   const mint = await fetchJson(CFG.proxyBaseUrl + "/realtime/client_secrets", {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}, 20000);
   liveSecret = mint.client_secret && mint.client_secret.value;
   if(!liveSecret) throw new Error("no client secret");
@@ -670,20 +728,20 @@ function liveSend(ev){
 function liveHandle(ev){
   if(ev.type==="session.admitted"){
     liveState="ready"; liveBtnLabel();
-    $("signStatus").textContent = lang==="ur" ? "Live tayyar hai. Button dabao aur ishaara karo." : "Live ready. Press the button and sign.";
+    setStatus("signStatus","Live ready. Press the button and sign.","Live tayyar hai. Button dabao aur ishaara karo.");
   }else if(ev.type==="session.waiting"){
-    $("signStatus").textContent = lang==="ur" ? "Live line mein hai, thora intezaar…" : "Waiting for a live slot…";
+    setStatus("signStatus","Waiting for a live slot…","Live line mein hai, thora intezaar…");
   }else if(ev.type==="slr.transcript.delta"){
     const t=cleanText(ev.text);
     if(t) setResult(t+" …","pending");
   }else if(ev.type==="slr.transcript.done"){
     const secs = liveStopAt ? ((Date.now()-liveStopAt)/1000).toFixed(1) : "?";
     const t=cleanText(ev.text);
-    if(t){ setResult(t,"text"); $("signStatus").textContent=(lang==="ur"?"Jawab ":"Answer ")+secs+"s"+(lang==="ur"?" mein aaya. Dobara ishaara kar sakte ho.":" — sign again any time."); }
-    else { setResult(EMPTY_MSG[lang],"empty"); $("signStatus").textContent=lang==="ur"?"Dobara try karo.":"Please try again."; }
+    if(t){ setResult(t,"text"); setStatus("signStatus","Answer "+secs+"s — sign again any time.","Jawab "+secs+"s mein aaya. Dobara ishaara kar sakte ho."); }
+    else { setResult(EMPTY_MSG[lang],"empty"); setStatus("signStatus","Please try again.","Dobara try karo."); }
     liveState="ready"; liveBtnLabel();
   }else if(ev.type==="error" || ev.type==="session.ended"){
-    if(liveState!=="off"){ liveClose(); $("signStatus").textContent=lang==="ur"?"Live band ho gaya, dobara Live dabao ya clip record karo.":"Live ended, press Live again or record a clip."; }
+    if(liveState!=="off"){ liveClose(); setStatus("signStatus","Live ended, press Live again or record a clip.","Live band ho gaya, dobara Live dabao ya clip record karo."); }
   }
 }
 function liveClose(){
@@ -693,10 +751,10 @@ function liveClose(){
 }
 $("btnLive").onclick = async ()=>{
   if(signBusy) return;
-  if(!LIVE){ $("signStatus").textContent=lang==="ur"?"Live mode ke liye proxy chahiye.":"Live mode needs the proxy."; return; }
+  if(!LIVE){ setStatus("signStatus","Live mode needs the proxy.","Live mode ke liye proxy chahiye."); return; }
   if(liveState==="off"){
     try{ await liveConnect(); }
-    catch(e){ liveClose(); $("signStatus").textContent=lang==="ur"?"Live nahi khula, clip record karke try karo.":"Live could not open, record a clip instead."; }
+    catch(e){ liveClose(); setStatus("signStatus","Live could not open, record a clip instead.","Live nahi khula, clip record karke try karo."); }
     return;
   }
   if(liveState==="ready"){
