@@ -20,15 +20,18 @@ h1{font-size:26px;margin:6px 0}.sub{color:var(--mut);font-size:15px;margin:0 0 1
 .tabs button.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
 .card{background:var(--card);border:1px solid #26365e;border-radius:var(--rad);padding:16px;margin:12px 0;min-width:0;max-width:100%;overflow:hidden}
 video{width:100%;max-width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.cam-wrap{position:relative}
+.cam-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#cfe3d8;background:#111;border-radius:14px;font-size:17px;font-weight:700}
 .big{min-height:72px;width:100%;max-width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;overflow-wrap:anywhere}
 .rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
-.big:disabled{opacity:.45;cursor:default}
+.big:disabled{opacity:.75;cursor:default}
+button:disabled{color:#e8f5ee;opacity:.75}
 .result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
-.note{color:var(--mut);font-size:14px}
+.note{color:#b9cdc2;font-size:14px}
 textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .preset{min-height:76px;min-width:0;border-radius:var(--rad);border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:17px;font-weight:800;padding:10px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
-.preset small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.preset small{display:block;color:#b9cdc2;font-weight:600;font-size:13px;margin-top:4px;overflow-wrap:anywhere}
 .preset:active{border-color:var(--acc)}
 .avatar{height:260px;max-width:100%;border-radius:14px;background:radial-gradient(circle at 50% 30%,#2b4476,#0e1830 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;overflow:hidden}
 .avatar .face{font-size:64px;line-height:1}
@@ -42,7 +45,7 @@ textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px
 .progress i{display:block;height:100%;width:40%;border-radius:999px;background:var(--acc);animation:slide 1.1s ease-in-out infinite alternate}
 @keyframes slide{from{margin-left:0}to{margin-left:60%}}
 .hidden{display:none!important}
-footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
+footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.result{font-size:23px}h1{font-size:23px}}
 </style>
 </head>
@@ -64,14 +67,18 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
 </div>
 
 <section id="panelSign" class="card">
-  <video id="cam" playsinline muted></video>
+  <div class="cam-wrap">
+    <video id="cam" playsinline muted></video>
+    <div id="camPlaceholder" class="cam-placeholder" data-en="📷 Camera will start when you tap Live or Record" data-ur="📷 Live ya Record dabane par camera chalega"></div>
+  </div>
   <div class="status" id="signStatus"></div>
   <div class="progress hidden" id="signProgress"><i></i></div>
+  <p class="note" data-en="🔒 Your camera video is sent to the sign-recognition server only when you tap Live or Record." data-ur="🔒 Camera video sirf Live ya Record dabane par sign pehchanne wale server ko jati hai."></p>
   <button class="big go" id="btnLive" data-en="⚡ Live mode (fast, 2–3s)" data-ur="⚡ Live mode (tez, 2–3 second)"></button>
   <button class="big rec" id="btnRecord" data-en="● Record sign (max 12s)" data-ur="● Ishaara record karo (max 12s)"></button>
   <button class="big alt" id="btnSample" data-en="Try a sample sign" data-ur="Sample ishaara try karo"></button>
   <div class="card" style="background:#0e1830">
-    <div class="note" data-en="Translation" data-ur="Tarjuma"></div>
+    <div class="note" data-en="Translation" data-ur="Tarjuma (English mein)"></div>
     <div class="result" id="signResult">—</div>
     <button class="big go" id="btnSpeak" data-en="🔊 Speak it" data-ur="🔊 Awaz sunao"></button>
   </div>
@@ -89,7 +96,9 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
   </div>
   <button class="big alt hidden" id="btnReplay" data-en="↻ Play again" data-ur="↻ Dobara chalao"></button>
   <div class="status" id="textStatus"></div>
+  <div class="progress hidden" id="avatarProgress"><i></i></div>
   <textarea id="textIn" maxlength="300" placeholder="Type a reply…"></textarea>
+  <div id="charCount" class="note">0 / 300</div>
   <button class="big go" id="btnSign" data-en="🤟 Show in sign" data-ur="🤟 Ishaaron mein dikhao"></button>
 </section>
 
@@ -135,8 +144,30 @@ const SAMPLES = [
  "How much is this? I will pay by card.",
  "Thank you, please write it down for me."
 ];
-let sampleIdx = 0, lastText = "", resultKind = "none", avatarCustom = false;
+const SAMPLES_UR = [
+ "Assalam-o-Alaikum, mujhe ye dawa chahiye.",
+ "Ye kitne ka hai? Main card se payment karunga.",
+ "Shukriya, meharbani karke likh kar dein."
+];
+let sampleIdx = 0, lastText = "", lastTextUr = "", lastDisplayEn = "", resultKind = "none", avatarCustom = false;
+let lastCaptionEn = "", lastCaptionUr = "";
+function renderResult(){
+  if(resultKind === "empty"){ $("signResult").textContent = EMPTY_MSG[lang]; return; }
+  if(!lastDisplayEn) return;
+  if(lang === "ur" && lastTextUr){
+    $("signResult").textContent = lastTextUr + (resultKind === "sample" ? "  (DEMO sample)" : "");
+  }else{
+    $("signResult").textContent = lastDisplayEn;
+  }
+}
+function renderCaption(){
+  if(!avatarCustom || !lastCaptionEn) return;
+  $("avatarCap").textContent = (lang === "ur" && lastCaptionUr) ? lastCaptionUr : lastCaptionEn;
+}
 
+function updateCounter(){
+  $("charCount").textContent = $("textIn").value.length + " / 300";
+}
 function applyLang(){
   document.querySelectorAll("[data-en]").forEach(el=>{
     if(el.id === "avatarCap" && avatarCustom) return;
@@ -145,13 +176,19 @@ function applyLang(){
   if(recorder && recorder.state === "recording"){
     $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
   }
-  if(resultKind === "empty") $("signResult").textContent = EMPTY_MSG[lang];
+  renderResult();
+  renderCaption();
   $("langEn").classList.toggle("on", lang==="en");
   $("langUr").classList.toggle("on", lang==="ur");
   $("textIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
+  const liveMode = !!(window.SIGNBRIDGE_CONFIG && SIGNBRIDGE_CONFIG.proxyBaseUrl);
   $("foot").textContent = lang==="ur"
-    ? "SignBridge Counter — American Sign Language (ASL) ke liye hai. DEMO mode mein jawab sample hain; live mode mein Sign-Speak IRIS 5 API proxy ke zariye chalti hai, API key kabhi is page mein nahi hoti."
-    : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; in live mode the Sign-Speak IRIS 5 API runs through a proxy, the API key never lives in this page.";
+    ? (liveMode
+      ? "SignBridge Counter — American Sign Language (ASL) ke liye hai. Live mode mein Sign-Speak IRIS 5 API proxy ke zariye chalti hai, API key kabhi is page mein nahi hoti."
+      : "SignBridge Counter — American Sign Language (ASL) ke liye hai. DEMO mode mein jawab sample hain; asal tarjume ke liye live mode chahiye.")
+    : (liveMode
+      ? "SignBridge Counter — for American Sign Language (ASL). In live mode the Sign-Speak IRIS 5 API runs through a proxy, the API key never lives in this page."
+      : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; live mode is needed for real translation.");
   renderPresets();
   store.set("sb-lang", lang);
 }
@@ -165,7 +202,7 @@ function renderPresets(){
     const s = document.createElement("small");
     s.textContent = lang==="ur" ? p[0] : p[1];
     b.appendChild(s);
-    b.onclick = ()=> showAvatar(p[0]);
+    b.onclick = ()=>{ $("textIn").value = p[0]; updateCounter(); showAvatar(p[0], p[1]); };
     g.appendChild(b);
   });
 }
@@ -264,25 +301,32 @@ let stream=null, recorder=null, chunks=[], recTimer=null, signBusy=false, camOpe
 function setSignBusy(busy){
   signBusy = busy;
   $("btnSample").disabled = busy;
+  $("btnLive").disabled = busy;
   $("btnRecord").disabled = busy && !(recorder && recorder.state === "recording");
 }
+function camPlaceholder(show){ $("camPlaceholder").classList.toggle("hidden", !show); }
 async function ensureCam(){
   if(stream && stream.getTracks().some(t=>t.readyState === "live")){
     if($("cam").srcObject !== stream){ $("cam").removeAttribute("src"); $("cam").loop = false; $("cam").srcObject = stream; try{ await $("cam").play(); }catch(e){} }
+    camPlaceholder(false);
     return true;
   }
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camPlaceholder(true);
     $("signStatus").textContent = lang==="ur" ? "Is browser mein camera nahi khul sakta. Sample try karo." : "Camera is not available in this browser. Try a sample.";
     return false;
   }
   try{
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480,max:640},height:{ideal:360,max:480},frameRate:{ideal:24,max:30}},audio:false});
+    $("cam").removeAttribute("src"); $("cam").loop = false;
     $("cam").srcObject = stream;
     try{ await $("cam").play(); }catch(e){}
+    camPlaceholder(false);
     return true;
   }catch(e){
     stream = null;
+    camPlaceholder(true);
     $("signStatus").textContent = lang==="ur" ? "Camera nahi khula. Camera ki ijazat do, ya sample try karo." : "Camera could not open. Allow camera permission, or try a sample.";
     return false;
   }
@@ -361,7 +405,7 @@ async function translateClip(blob){
   try{
     if(!LIVE){
       await wait(900);
-      setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
+      { const si = sampleIdx++ % SAMPLES.length; setResult(SAMPLES[si] + "  (DEMO sample)", "sample", SAMPLES_UR[si]); }
       $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
       return;
     }
@@ -397,10 +441,12 @@ async function translateClip(blob){
     setSignBusy(false);
   }
 }
-function setResult(t, kind){
+function setResult(t, kind, urText){
   resultKind = kind || "text";
   lastText = (resultKind === "empty" || resultKind === "pending") ? "" : t.replace(/\s*\(DEMO sample\)\s*$/,"").trim();
-  $("signResult").textContent = t;
+  lastTextUr = (resultKind === "empty" || resultKind === "pending") ? "" : (urText || "");
+  lastDisplayEn = t;
+  renderResult();
   $("btnSpeak").disabled = !lastText;
 }
 // Asal sample ASL clip: Sign-Speak avatar ne "Hello, I need this medicine please" sign kiya tha.
@@ -408,7 +454,7 @@ function setResult(t, kind){
 $("btnSample").onclick = async ()=>{
   if(signBusy || (recorder && recorder.state === "recording")) return;
   if(!LIVE){
-    setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
+    { const si = sampleIdx++ % SAMPLES.length; setResult(SAMPLES[si] + "  (DEMO sample)", "sample", SAMPLES_UR[si]); }
     $("signStatus").textContent = lang==="ur" ? "Ye sample jawab hai, asal tarjuma record karne se hoga." : "This is a sample answer; record a sign for a real translation.";
     return;
   }
@@ -424,6 +470,7 @@ $("btnSample").onclick = async ()=>{
     cam.srcObject = null;
     cam.src = "sample.mp4";
     cam.loop = true;
+    camPlaceholder(false);
     try{ await cam.play(); }catch(e){}
     $("signStatus").textContent = lang==="ur" ? "Ye asal ASL sample hai, is ka tarjuma ho raha hai…" : "This is a real ASL sample, translating it now…";
     await translateClip(new Blob([blob], {type:"video/mp4"}));
@@ -436,12 +483,34 @@ $("btnSample").onclick = async ()=>{
 };
 $("btnSpeak").onclick = ()=>{
   if(!lastText) return;
+  const ur = lang==="ur";
   if(!("speechSynthesis" in window)){
-    $("signStatus").textContent = lang==="ur" ? "Is phone par awaz wala feature nahi hai." : "Speech is not available on this device.";
+    $("signStatus").textContent = ur ? "Is phone par awaz wala feature nahi hai." : "Speech is not available on this device.";
     return;
   }
+  const btn = $("btnSpeak");
+  const oldLabel = btn.textContent;
   const u = new SpeechSynthesisUtterance(lastText);
-  u.lang = "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  u.lang = "en-US"; // tarjuma English mein hai, is liye awaz bhi English
+  try{
+    const voice = speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith("en"));
+    if(voice) u.voice = voice;
+  }catch(e){}
+  u.onstart = ()=>{
+    btn.disabled = true;
+    btn.textContent = ur ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  };
+  const done = ()=>{ btn.disabled = !lastText; btn.textContent = oldLabel; };
+  u.onend = done;
+  u.onerror = ()=>{
+    done();
+    $("signStatus").textContent = ur
+      ? "Awaz nahi chal saki. Phone ka sound on karke dobara try karo."
+      : "Could not play speech. Turn sound on and try again.";
+  };
+  speechSynthesis.cancel();
+  try{ speechSynthesis.resume(); }catch(e){}
+  speechSynthesis.speak(u);
 };
 
 // --- Text -> Sign ---
@@ -462,6 +531,19 @@ $("btnSpeedNormal").onclick = ()=>setAvatarSpeed(1);
 $("avatarVideo").addEventListener("loadedmetadata", applyAvatarSpeed);
 $("avatarVideo").addEventListener("play", ()=>{ applyAvatarSpeed(); $("btnReplay").classList.add("hidden"); });
 $("avatarVideo").addEventListener("ended", ()=>{ $("btnReplay").classList.remove("hidden"); });
+$("avatarVideo").addEventListener("canplay", ()=>{
+  $("avatarProgress").classList.add("hidden");
+  $("avatarFace").classList.add("hidden");
+  $("avatarVideo").classList.remove("hidden");
+  if(/load/i.test($("textStatus").textContent)) $("textStatus").textContent = "";
+});
+$("avatarVideo").addEventListener("error", ()=>{
+  if(!$("avatarVideo").getAttribute("src")) return;
+  $("avatarProgress").classList.add("hidden");
+  $("avatarVideo").classList.add("hidden");
+  $("avatarFace").classList.remove("hidden");
+  $("textStatus").textContent = lang==="ur" ? "Avatar video load nahi ho saki. Dobara try karo." : "Avatar video failed to load. Try again.";
+});
 $("btnReplay").onclick = async ()=>{
   const video = $("avatarVideo");
   video.currentTime = 0;
@@ -469,20 +551,24 @@ $("btnReplay").onclick = async ()=>{
   try{ await video.play(); }catch(e){}
 };
 let avatarToken = 0;
-async function showAvatar(text){
+async function showAvatar(text, urText){
   const token = ++avatarToken;
   showTab(false);
   avatarCustom = true;
+  lastCaptionEn = text;
+  lastCaptionUr = urText || "";
   const video = $("avatarVideo");
   video.pause(); video.removeAttribute("src"); video.load();
   video.classList.add("hidden");
   $("btnReplay").classList.add("hidden");
   $("avatarFace").classList.remove("hidden");
-  $("avatarCap").textContent = text;
+  renderCaption();
   if(!LIVE){
+    $("avatarProgress").classList.add("hidden");
     $("textStatus").textContent = lang==="ur" ? "DEMO mode: live mode mein yahan signing avatar video aayegi." : "DEMO mode: in live mode the signing avatar video plays here.";
     return;
   }
+  $("avatarProgress").classList.remove("hidden");
   $("textStatus").textContent = lang==="ur" ? "Avatar ban raha hai…" : "Generating avatar…";
   $("btnSign").disabled = true;
   try{
@@ -495,12 +581,18 @@ async function showAvatar(text){
     if(!url) throw new Error("no avatar url");
     video.src = url;
     applyAvatarSpeed();
-    video.classList.remove("hidden");
-    $("avatarFace").classList.add("hidden");
-    $("textStatus").textContent = "";
+    // Video tab dikhao jab canplay ho jaye, us se pehle face + spinner rehta hai (kala frame nahi).
+    $("textStatus").textContent = lang==="ur" ? "Avatar video load ho rahi hai…" : "Loading avatar video…";
     try{ await video.play(); }catch(e){}
+    if(video.readyState >= 3){
+      $("avatarProgress").classList.add("hidden");
+      $("avatarFace").classList.add("hidden");
+      video.classList.remove("hidden");
+      $("textStatus").textContent = "";
+    }
   }catch(e){
     if(token !== avatarToken) return;
+    $("avatarProgress").classList.add("hidden");
     video.classList.add("hidden");
     $("avatarFace").classList.remove("hidden");
     $("textStatus").textContent = lang==="ur" ? "Avatar nahi bana, dobara try karo." : "Avatar failed, try again.";
@@ -508,6 +600,7 @@ async function showAvatar(text){
     if(token === avatarToken) $("btnSign").disabled = false;
   }
 }
+$("textIn").addEventListener("input", updateCounter);
 $("btnSign").onclick = ()=>{
   const t = $("textIn").value.trim();
   if(!t){ $("textStatus").textContent = lang==="ur" ? "Pehle kuch likho. Type something first." : "Type something first."; return; }
@@ -599,6 +692,7 @@ function liveClose(){
   livePC=null; liveEvents=null; liveCallUrl=null; liveSecret=null; liveState="off"; liveBtnLabel();
 }
 $("btnLive").onclick = async ()=>{
+  if(signBusy) return;
   if(!LIVE){ $("signStatus").textContent=lang==="ur"?"Live mode ke liye proxy chahiye.":"Live mode needs the proxy."; return; }
   if(liveState==="off"){
     try{ await liveConnect(); }

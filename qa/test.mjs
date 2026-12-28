@@ -81,8 +81,17 @@ t('live fallback clip maujood', html.includes('record a clip instead') && html.i
 t('avatar speed default 0.6x ahista', html.includes('store.get("sb-avatar-speed") === "1" ? 1 : 0.6') && html.includes('playbackRate = avatarSpeed'));
 t('speed button Slow/Normal dono zuban', html.includes('id="btnSpeedSlow"') && html.includes('id="btnSpeedNormal"') && html.includes('Ahista (0.6x)') && html.includes('Normal (1x)'));
 t('speed choice saved', html.includes('store.set("sb-avatar-speed"'));
-t('speed nayi video par bhi lagti hai', html.includes('addEventListener("loadedmetadata", applyAvatarSpeed)') && html.indexOf('video.src = url') < html.indexOf('applyAvatarSpeed();\n    video.classList.remove'));
+t('speed nayi video par bhi lagti hai', html.includes('addEventListener("loadedmetadata", applyAvatarSpeed)') && html.indexOf('video.src = url') < html.indexOf('applyAvatarSpeed();', html.indexOf('video.src = url')));
 t('video khatam par replay button', html.includes('id="btnReplay"') && html.includes('addEventListener("ended"') && html.includes('Dobara chalao'));
 t('replay shuru se chalata hai', html.includes('video.currentTime = 0'));
+t('fix1 speak feedback handlers', html.includes('u.onstart') && html.includes('u.onend = done') && html.includes('u.onerror') && html.includes('Bol raha hai') && html.includes('speechSynthesis.resume()'));
+t('fix2 live busy disable + guard', html.includes('$("btnLive").disabled = busy') && html.includes('if(signBusy) return;'));
+t('fix3 camera placeholder dono zuban', html.includes('id="camPlaceholder"') && html.includes('Live ya Record dabane par camera chalega') && html.includes('camPlaceholder(false)') && html.includes('camPlaceholder(true)'));
+t('fix4 urdu label + rerender', html.includes('Tarjuma (English mein)') && html.includes('renderResult();') && html.includes('renderCaption();') && html.includes('SAMPLES_UR'));
+t('fix5 avatar spinner canplay onerror', html.includes('id="avatarProgress"') && html.includes('addEventListener("canplay"') && html.includes('addEventListener("error"') && html.includes('Avatar video load nahi ho saki'));
+t('fix6 footer demo sirf demo mode', html.includes('const liveMode =') && html.includes('liveMode\n      ?'));
+t('fix7 privacy line dono zuban', html.includes('Your camera video is sent to the sign-recognition server only when you tap Live or Record') && html.includes('Camera video sirf Live ya Record dabane par'));
+t('fix8 disabled contrast', html.includes('button:disabled{color:#e8f5ee;opacity:.75}') && html.includes('.note{color:#b9cdc2'));
+t('fix9 preset textbox + counter', html.includes('id="charCount"') && html.includes('$("textIn").value = p[0]; updateCounter();') && html.includes('addEventListener("input", updateCounter)'));
 console.log(`\nQA: ${pass}/${pass+fail} pass`);
 process.exit(fail?1:0);
