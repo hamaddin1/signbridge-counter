@@ -64,6 +64,7 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
   <video id="cam" playsinline muted></video>
   <div class="status" id="signStatus"></div>
   <div class="progress hidden" id="signProgress"><i></i></div>
+  <button class="big go" id="btnLive" data-en="⚡ Live mode (fast, 2–3s)" data-ur="⚡ Live mode (tez, 2–3 second)"></button>
   <button class="big rec" id="btnRecord" data-en="● Record sign (max 12s)" data-ur="● Ishaara record karo (max 12s)"></button>
   <button class="big alt" id="btnSample" data-en="Try a sample sign" data-ur="Sample ishaara try karo"></button>
   <div class="card" style="background:#0e1830">
@@ -481,6 +482,109 @@ $("btnSign").onclick = ()=>{
 };
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function blobToBase64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]||""); fr.onerror=rej; fr.readAsDataURL(blob); }); }
+
+// --- Live mode (WebRTC): jawab stop ke ~1–2s baad, clip wale 8–10s ke bajaye ---
+// Docs naap: glimpse final 0.86s, glance 1.91s (median, slr.stop se final caption).
+// Session ek dafa khulta hai (admission kuch second), phir har ishaara tez.
+let livePC=null, liveEvents=null, liveCallUrl=null, liveSecret=null, liveState="off", liveStopAt=0;
+function liveBtnLabel(){
+  const b=$("btnLive");
+  if(liveState==="off") b.textContent = lang==="ur" ? "⚡ Live mode (tez, 2–3 second)" : "⚡ Live mode (fast, 2–3s)";
+  else if(liveState==="connecting") b.textContent = lang==="ur" ? "Live jud raha hai…" : "Connecting live…";
+  else if(liveState==="ready") b.textContent = lang==="ur" ? "● Ishaara shuru karo (live)" : "● Start signing (live)";
+  else if(liveState==="signing") b.textContent = lang==="ur" ? "■ Ruko, jawab lo" : "■ Stop, get answer";
+  else if(liveState==="waiting") b.textContent = lang==="ur" ? "Jawab aa raha hai…" : "Answer coming…";
+}
+async function liveConnect(){
+  liveState="connecting"; liveBtnLabel();
+  $("signStatus").textContent = lang==="ur" ? "Live session khul raha hai, kuch second…" : "Opening live session, a few seconds…";
+  const mint = await fetchJson(CFG.proxyBaseUrl + "/realtime/client_secrets", {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}, 20000);
+  liveSecret = mint.client_secret && mint.client_secret.value;
+  if(!liveSecret) throw new Error("no client secret");
+  const ok = await ensureCam();
+  if(!ok) throw new Error("camera");
+  livePC = new RTCPeerConnection({iceServers: mint.ice_servers || []});
+  liveEvents = livePC.createDataChannel("sign-speak-events");
+  liveEvents.onmessage = e=>{ try{ liveHandle(JSON.parse(e.data)); }catch(err){} };
+  livePC.addTransceiver("audio"); // audio section pehle lazmi hai, mic nahi chahiye
+  stream.getVideoTracks().forEach(t=>livePC.addTrack(t, stream));
+  const pending=[]; liveCallUrl=null;
+  const trickle=()=>{
+    if(!liveCallUrl || !pending.length) return;
+    const byMid=new Map(); let done=false;
+    for(const c of pending.splice(0)){
+      if(!c || !c.candidate){ done=true; continue; }
+      if(!byMid.has(c.sdpMid)) byMid.set(c.sdpMid,[]);
+      byMid.get(c.sdpMid).push("a="+c.candidate);
+    }
+    const lines=[];
+    for(const [mid,cands] of byMid){
+      const tr=livePC.getTransceivers().find(t=>t.mid===mid);
+      lines.push("m="+((tr&&tr.receiver.track.kind)||"audio")+" 9 UDP/TLS/RTP/SAVPF 0","a=mid:"+mid,...cands);
+    }
+    if(done) lines.push("a=end-of-candidates");
+    fetch(liveCallUrl,{method:"PATCH",headers:{Authorization:"Bearer "+liveSecret,"Content-Type":"application/trickle-ice-sdpfrag"},body:lines.join("\r\n")+"\r\n"}).catch(()=>{});
+  };
+  livePC.onicecandidate = ({candidate})=>{ pending.push(candidate); trickle(); };
+  await livePC.setLocalDescription(await livePC.createOffer());
+  const res = await fetch("https://api.sign-speak.com/v1/realtime/calls",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+liveSecret,"Content-Type":"application/sdp"},
+    body: livePC.localDescription.sdp
+  });
+  if(res.status!==201) throw new Error("call HTTP "+res.status);
+  liveCallUrl = new URL(res.headers.get("Location"), "https://api.sign-speak.com").href;
+  await livePC.setRemoteDescription({type:"answer", sdp: await res.text()});
+  trickle();
+}
+function liveSend(ev){
+  if(liveEvents && liveEvents.readyState==="open")
+    liveEvents.send(JSON.stringify(Object.assign({event_id:(crypto.randomUUID?crypto.randomUUID():"e"+Date.now()+Math.random())}, ev)));
+}
+function liveHandle(ev){
+  if(ev.type==="session.admitted"){
+    liveState="ready"; liveBtnLabel();
+    $("signStatus").textContent = lang==="ur" ? "Live tayyar hai. Button dabao aur ishaara karo." : "Live ready. Press the button and sign.";
+  }else if(ev.type==="session.waiting"){
+    $("signStatus").textContent = lang==="ur" ? "Live line mein hai, thora intezaar…" : "Waiting for a live slot…";
+  }else if(ev.type==="slr.transcript.delta"){
+    const t=cleanText(ev.text);
+    if(t) setResult(t+" …","pending");
+  }else if(ev.type==="slr.transcript.done"){
+    const secs = liveStopAt ? ((Date.now()-liveStopAt)/1000).toFixed(1) : "?";
+    const t=cleanText(ev.text);
+    if(t){ setResult(t,"text"); $("signStatus").textContent=(lang==="ur"?"Jawab ":"Answer ")+secs+"s"+(lang==="ur"?" mein aaya. Dobara ishaara kar sakte ho.":" — sign again any time."); }
+    else { setResult(EMPTY_MSG[lang],"empty"); $("signStatus").textContent=lang==="ur"?"Dobara try karo.":"Please try again."; }
+    liveState="ready"; liveBtnLabel();
+  }else if(ev.type==="error" || ev.type==="session.ended"){
+    if(liveState!=="off"){ liveClose(); $("signStatus").textContent=lang==="ur"?"Live band ho gaya, dobara Live dabao ya clip record karo.":"Live ended, press Live again or record a clip."; }
+  }
+}
+function liveClose(){
+  try{ if(liveCallUrl&&liveSecret) fetch(liveCallUrl,{method:"DELETE",headers:{Authorization:"Bearer "+liveSecret}}).catch(()=>{}); }catch(e){}
+  try{ if(livePC) livePC.close(); }catch(e){}
+  livePC=null; liveEvents=null; liveCallUrl=null; liveSecret=null; liveState="off"; liveBtnLabel();
+}
+$("btnLive").onclick = async ()=>{
+  if(!LIVE){ $("signStatus").textContent=lang==="ur"?"Live mode ke liye proxy chahiye.":"Live mode needs the proxy."; return; }
+  if(liveState==="off"){
+    try{ await liveConnect(); }
+    catch(e){ liveClose(); $("signStatus").textContent=lang==="ur"?"Live nahi khula, clip record karke try karo.":"Live could not open, record a clip instead."; }
+    return;
+  }
+  if(liveState==="ready"){
+    setResult(lang==="ur"?"Ishaara karo…":"Sign now…","pending");
+    liveSend({type:"slr.start"});
+    liveState="signing"; liveBtnLabel();
+    return;
+  }
+  if(liveState==="signing"){
+    liveStopAt=Date.now();
+    liveSend({type:"slr.stop"});
+    liveState="waiting"; liveBtnLabel();
+  }
+};
+
 $("btnSpeak").disabled = true;
 applyLang();
 </script>

@@ -7,6 +7,7 @@ const ALLOWED = [
   /^\/sign\/translations\/[A-Za-z0-9_-]+$/,
   /^\/sign\/generations$/,
   /^\/sign\/generations\/[A-Za-z0-9_-]+$/,
+  /^\/realtime\/client_secrets$/,
 ];
 const MAX_BODY = 25 * 1024 * 1024; // 25MB clip cap
 
@@ -41,10 +42,19 @@ export default {
     const ct = request.headers.get("Content-Type");
     if (ct) headers.set("Content-Type", ct);
 
+    let body = request.method === "GET" ? undefined : request.body;
+    if (url.pathname === "/realtime/client_secrets") {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify({ session: { modalities: ["slr"], slr: {
+        model: "iris.5.glance",
+        interim: { model: "iris.5.glimpse", rate_hz: 2 },
+        fps: 15
+      } }, expires_after_seconds: 120 });
+    }
     const upstream = await fetch(UPSTREAM + url.pathname + url.search, {
       method: request.method,
       headers,
-      body: request.method === "GET" ? undefined : request.body,
+      body,
     });
     const out = new Headers(upstream.headers);
     for (const [k, v] of Object.entries(cors(origin))) out.set(k, v);
