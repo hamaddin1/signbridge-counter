@@ -35,6 +35,9 @@ textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px
 .avatar .cap{font-size:22px;font-weight:800;max-width:100%;overflow-wrap:anywhere}
 .avatar video{flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:transparent}
 .status{font-size:15px;color:var(--acc);font-weight:700;min-height:22px;max-width:100%;overflow-wrap:anywhere}
+.progress{height:8px;border-radius:999px;background:#0e1830;overflow:hidden;margin:6px 0 2px}
+.progress i{display:block;height:100%;width:40%;border-radius:999px;background:var(--acc);animation:slide 1.1s ease-in-out infinite alternate}
+@keyframes slide{from{margin-left:0}to{margin-left:60%}}
 .hidden{display:none!important}
 footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.result{font-size:23px}h1{font-size:23px}}
@@ -60,6 +63,7 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
 <section id="panelSign" class="card">
   <video id="cam" playsinline muted></video>
   <div class="status" id="signStatus"></div>
+  <div class="progress hidden" id="signProgress"><i></i></div>
   <button class="big rec" id="btnRecord" data-en="● Record sign (max 12s)" data-ur="● Ishaara record karo (max 12s)"></button>
   <button class="big alt" id="btnSample" data-en="Try a sample sign" data-ur="Sample ishaara try karo"></button>
   <div class="card" style="background:#0e1830">
@@ -171,6 +175,15 @@ $("tabText").onclick = ()=>showTab(false);
 const badge = $("modeBadge");
 badge.textContent = LIVE ? "LIVE" : "DEMO";
 badge.classList.toggle("live", LIVE);
+// Proxy pehle se garam kar do: pehli translation par connection/cold-start ka waqt bachta hai.
+if(LIVE){
+  try{
+    const pre = document.createElement("link");
+    pre.rel = "preconnect"; pre.href = CFG.proxyBaseUrl;
+    document.head.appendChild(pre);
+    fetch(CFG.proxyBaseUrl + "/health").catch(()=>{});
+  }catch(e){}
+}
 
 // --- Result parsing: raw JSON kabhi user ko nahi dikhta ---
 function cleanText(v){ return typeof v === "string" ? v.trim() : ""; }
@@ -222,13 +235,14 @@ async function fetchJson(url, options, timeoutMs){
     if(timer) clearTimeout(timer);
   }
 }
-async function pollJob(id, path, kind, initial){
+async function pollJob(id, path, kind, initial, onPoll){
   const parse = kind === "avatar" ? parseAvatarUrl : parseTranslation;
   if(initial && jobFailed(initial)) throw new Error("job failed");
   if(initial && jobDone(initial)) return parse(initial);
   if(!id) throw new Error("missing job id");
-  for(let i=0;i<100;i++){
-    await wait(600);
+  for(let i=0;i<200;i++){
+    await wait(300);
+    if(onPoll) onPoll();
     const j = await fetchJson(CFG.proxyBaseUrl + path + encodeURIComponent(id), null, 10000);
     if(jobFailed(j)) throw new Error("job failed");
     if(jobDone(j)) return parse(j);
@@ -254,7 +268,7 @@ async function ensureCam(){
     return false;
   }
   try{
-    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480,max:640},height:{ideal:360,max:480},frameRate:{ideal:24,max:30}},audio:false});
     $("cam").srcObject = stream;
     try{ await $("cam").play(); }catch(e){}
     return true;
@@ -280,7 +294,7 @@ $("btnRecord").onclick = async ()=>{
     try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; }
   });
   try{
-    const recOpts = {videoBitsPerSecond: 600000};
+    const recOpts = {videoBitsPerSecond: 400000};
     if(mime) recOpts.mimeType = mime;
     recorder = new MediaRecorder(stream, recOpts);
   }catch(e){
@@ -310,6 +324,28 @@ $("btnRecord").onclick = async ()=>{
   $("signStatus").textContent = lang==="ur" ? "Record ho raha hai…" : "Recording…";
   recTimer = setTimeout(()=>{ if(recorder && recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||12)*1000);
 };
+// Progress: guzra waqt seconds mein dikhao taake wait andaza ho, khaali screen na lage.
+// Asal naap (28 Dec): API khud 2s clip par 8–9.3s leti hai, upload sirf ~0.25s.
+let progressTimer = null, progressStart = 0, progressStage = null;
+function renderProgress(){
+  if(!progressStage) return;
+  const secs = Math.max(0, Math.floor((Date.now() - progressStart) / 1000));
+  $("signStatus").textContent = (lang==="ur" ? progressStage.ur : progressStage.en) + " " + secs + "s";
+}
+function startProgress(stage){
+  progressStart = Date.now();
+  progressStage = stage;
+  $("signProgress").classList.remove("hidden");
+  renderProgress();
+  clearInterval(progressTimer);
+  progressTimer = setInterval(renderProgress, 250);
+}
+function setProgressStage(stage){ progressStage = stage; renderProgress(); }
+function stopProgress(){
+  clearInterval(progressTimer);
+  progressTimer = null; progressStage = null;
+  $("signProgress").classList.add("hidden");
+}
 async function translateClip(blob){
   setSignBusy(true);
   $("signStatus").textContent = lang==="ur" ? "Tarjuma ho raha hai…" : "Translating…";
@@ -320,19 +356,21 @@ async function translateClip(blob){
       $("signStatus").textContent = lang==="ur" ? "DEMO mode: ye sample jawab hai." : "DEMO mode: this is a sample answer.";
       return;
     }
+    const kb = Math.max(1, Math.round(blob.size/1024));
+    startProgress({ur:"Clip bhej raha hai (" + kb + " KB)…", en:"Sending clip (" + kb + " KB)…"});
     const data = await blobToBase64(blob);
     if(!data) throw new Error("empty clip");
-    $("signStatus").textContent = (lang==="ur" ? "Tarjuma ho raha hai… " : "Translating… ") + Math.max(1, Math.round(blob.size/1024)) + " KB";
     const runModel = async model => {
       const job = await fetchJson(CFG.proxyBaseUrl + "/sign/translations", {
         method:"POST", headers:{"Content-Type":"application/json"},
         body: JSON.stringify({model, input:{data, mime_type: blob.type || "video/webm"}})
       }, 90000);
-      return cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job));
+      setProgressStage({ur:"Clip mil gayi, model ishaara parh raha hai (aam tor par 8–10 second)…", en:"Clip received, model is reading the sign (usually 8–10 seconds)…"});
+      return cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job, renderProgress));
     };
     let text = await runModel(CFG.model);
     if(!text && CFG.fallbackModel && CFG.fallbackModel !== CFG.model){
-      $("signStatus").textContent = lang==="ur" ? "Pehla model samajh nahi paya, zyada accurate model se dobara…" : "First model could not read it, retrying with the more accurate model…";
+      setProgressStage({ur:"Pehla model samajh nahi paya, zyada accurate model se dobara…", en:"First model could not read it, retrying with the more accurate model…"});
       text = await runModel(CFG.fallbackModel);
     }
     if(!text){
@@ -346,6 +384,7 @@ async function translateClip(blob){
     setResult(lang==="ur" ? "Tarjuma nahi hua, dobara try karo." : "Translation failed, try again.", "empty");
     $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
   }finally{
+    stopProgress();
     setSignBusy(false);
   }
 }

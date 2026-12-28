@@ -41,9 +41,12 @@ t('LIVE/DEMO badge', html.includes('id="modeBadge"') && html.includes('"LIVE"') 
 t('no api key in html', !/api[_-]?key\s*[:=]\s*["'][A-Za-z0-9]/.test(html) && !html.includes('sk-'));
 t('proxy url config mein', cfg.includes('signbridge-proxy.pone0473.workers.dev'));
 t('model glimpse tez + glance fallback', cfg.includes('iris.5.glimpse') && cfg.includes('fallbackModel') && cfg.includes('iris.5.glance'));
-t('polling 600ms', html.includes('await wait(600)'));
-t('camera 640x480 cap', html.includes('width:{ideal:640}') && html.includes('height:{ideal:480}'));
-t('bitrate cap 600kbps', html.includes('videoBitsPerSecond: 600000'));
+t('polling 300ms', html.includes('await wait(300)') && !html.includes('await wait(600)'));
+t('camera 480x360 cap', html.includes('width:{ideal:480,max:640}') && html.includes('height:{ideal:360,max:480}'));
+t('bitrate cap 400kbps', html.includes('videoBitsPerSecond: 400000'));
+t('progress seconds + bar', html.includes('id="signProgress"') && html.includes('startProgress') && html.includes('stopProgress') && html.includes('8–10'));
+t('proxy warmup preconnect + health', html.includes('preconnect') && html.includes('/health'));
+t('glimpse pehle, fallback baad mein', html.indexOf('runModel(CFG.model)') < html.indexOf('runModel(CFG.fallbackModel)'));
 t('vp8 vp9 se pehle', html.includes('codecs=vp8') && !html.includes('codecs=vp9'));
 t('purana jawab record par saaf', html.includes('"pending"'));
 t('khaali par fallback retry', html.includes('runModel(CFG.fallbackModel)'));
