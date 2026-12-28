@@ -110,12 +110,19 @@ t('auto OFF par manual speak phir bhi chale', html.includes('$("btnSpeak").oncli
 t('naya result purani awaz roke', html.includes('const token = ++speechToken') && html.includes('Naya result purani awaz rok kar bolega'));
 t('sample placeholder dono zuban + switch par badle', html.includes('setResult("Playing sample sign…", "pending", "Sample ishaara chal raha hai…")') && html.includes('lastPendingUr'));
 
-t('api speech pehle, browser backup baad mein', html.indexOf('fetchSpeechBlob(clean, token)') < html.lastIndexOf('speakBrowserText(clean, token, wasSpeaking, finish)') && html.includes('CFG.proxyBaseUrl + "/audio/speech"') && html.includes('JSON.stringify({input: text.slice(0, 1000)})'));
-t('mp3 audio element se bajti hai', html.includes('const speechAudio = new Audio()') && html.includes('URL.createObjectURL(blob)') && html.includes('await speechAudio.play()'));
-t('auto awaz ke liye tap par audio khulta hai', html.includes('function primeSpeechAudio()') && html.includes('"btnLive","btnRecord","btnSample","btnAutoVoice","btnSpeak"') && html.includes('addEventListener("pointerdown", primeSpeechAudio)'));
-t('nayi awaz purani mp3 aur fetch rokti hai', html.includes('function stopSpeechAudio()') && html.includes('speechAbort.abort()') && html.includes('speechAudio.pause()') && html.includes('URL.revokeObjectURL(speechAudioUrl)'));
-t('mp3 cache dobara credit nahi lagata', html.includes('const speechCache = new Map()') && html.includes('if(speechCache.has(text)) return speechCache.get(text)'));
+t('api speech pehle, browser backup baad mein', html.indexOf('fetchSpeechBlob(clean)') < html.lastIndexOf('speakBrowserText(clean, token, wasSpeaking, finish)') && html.includes('CFG.proxyBaseUrl + "/audio/speech"') && html.includes('JSON.stringify({input: text.slice(0, 1000)})'));
+t('mp3 audio element se bajti hai', html.includes('id="voiceAudio"') && html.includes('const speechAudio = $("voiceAudio")') && html.includes('URL.createObjectURL(blob)') && html.includes('speechAudio.play()'));
+t('auto awaz ke liye tap par audio khulta hai', html.includes('function primeSpeechAudio()') && html.includes('"btnLive","btnRecord","btnSample","btnAutoVoice"') && html.includes('addEventListener("pointerdown", primeSpeechAudio)'));
+t('prime speak button se nahi takrata', !html.includes('"btnAutoVoice","btnSpeak"') && html.includes('primeToken'));
+t('nayi awaz purani mp3 rokti hai, token purana result rokta hai', html.includes('function stopSpeechAudio()') && html.includes('speechAudio.pause()') && html.includes('URL.revokeObjectURL(speechAudioUrl)') && html.includes('if(token !== speechToken) return;'));
+t('mp3 cache dobara credit nahi lagata', html.includes('const speechCache = new Map()') && html.includes('if(speechCache.has(text)) return Promise.resolve(speechCache.get(text))'));
 t('proxy audio speech allow + post only', worker.includes('/^\\/audio\\/speech$/') && worker.includes('url.pathname === "/audio/speech"') && worker.includes('method_not_allowed'));
 t('proxy speech text cap + format variants', worker.includes('slice(0, 1000)') && worker.includes('{ input: text }') && worker.includes('{ input: { text } }') && worker.includes('[400, 404, 422].includes(upstream.status)'));
+t('voice status har step screen par', html.includes('id="voiceStatus"') && html.includes('Awaz la raha hai') && html.includes('Awaz mil gayi, chala raha hai') && html.includes('Awaz chal rahi hai') && html.includes('Awaz khatam'));
+t('voice fail wajah ke saath dikhta hai', html.includes('Server se awaz nahi aayi') && html.includes('Awaz wali file nahi chali') && html.includes('Awaz fail ho gayi'));
+t('phone roke to play button backup', html.includes('NotAllowedError') && html.includes('speechAudio.controls = true') && html.includes('Neeche play wala button dabao'));
+t('result par mp3 prefetch cache mein', html.includes('fetchSpeechBlob(lastText).catch') && html.includes('speechInFlight'));
+t('awaz shuru na ho to chup chaap nahi, fail', html.includes('audio did not start') && html.includes('addEventListener("playing", onPlaying)'));
+t('voice status dono zuban switch par badle', html.includes('voiceStatus:{en:"",ur:""}') && html.includes('renderStatus("voiceStatus")'));
 console.log(`\nQA: ${pass}/${pass+fail} pass`);
 process.exit(fail?1:0);

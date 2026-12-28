@@ -84,6 +84,8 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
     <div class="result" id="signResult">—</div>
     <button class="big go" id="btnSpeak" data-en="🔊 Speak it" data-ur="🔊 Awaz sunao"></button>
     <button type="button" class="autovoice on" id="btnAutoVoice" aria-pressed="true">🔊 Auto voice: ON</button>
+    <div class="status" id="voiceStatus" aria-live="polite"></div>
+    <audio id="voiceAudio" preload="auto" playsinline class="hidden" style="width:100%;margin-top:8px"></audio>
   </div>
 </section>
 
@@ -175,7 +177,7 @@ function renderCaption(){
 
 // Har status/error message dono zuban mein yaad rakho, taake language
 // badalte hi screen wala message bhi usi zuban mein ho jaye.
-let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}};
+let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}, voiceStatus:{en:"",ur:""}};
 let speaking = false;
 let autoVoiceOn = true; // naya tarjuma aate hi khud awaz, default ON
 function renderAutoVoice(){
@@ -188,7 +190,8 @@ function renderAutoVoice(){
 }
 function setStatus(id,en,ur){ statusMsg[id] = {en:en||"", ur:ur||en||""}; renderStatus(id); }
 function renderStatus(id){ $(id).textContent = lang==="ur" ? statusMsg[id].ur : statusMsg[id].en; }
-function renderStatuses(){ renderStatus("signStatus"); renderStatus("textStatus"); }
+function renderStatuses(){ renderStatus("signStatus"); renderStatus("textStatus"); renderStatus("voiceStatus"); }
+function setVoiceStatus(en,ur){ setStatus("voiceStatus", en, ur); }
 
 function updateCounter(){
   $("charCount").textContent = $("textIn").value.length + " / 300";
@@ -483,6 +486,8 @@ function setResult(t, kind, urText){
   // Error/status/pending kabhi khud nahi bolte, sirf result bolta hai.
   if(autoVoiceOn && lastText && (resultKind === "text" || resultKind === "sample")){
     speakText(lastText, true);
+  }else if(LIVE && lastText && (resultKind === "text" || resultKind === "sample")){
+    fetchSpeechBlob(lastText).catch(()=>{});
   }
 }
 // Asal sample ASL clip: Sign-Speak avatar ne "Hello, I need this medicine please" sign kiya tha.
@@ -525,11 +530,10 @@ let speechVoice = null;
 let speechToken = 0;
 let speechKeepAlive = null;
 let speechIsAuto = false;
-let speechAbort = null;
 let speechAudioUrl = "";
 let speechPrimed = false;
-const speechAudio = new Audio();
-speechAudio.preload = "auto";
+let primeToken = 0;
+const speechAudio = $("voiceAudio");
 const speechCache = new Map(); // ek hi jumla dobara aaye to MP3 cache se, credit dobara nahi lagega
 function loadVoices(){
   try{
@@ -548,24 +552,24 @@ if("speechSynthesis" in window){
 // phir result aane par wohi audio element asal MP3 bajata hai.
 function primeSpeechAudio(){
   if(speechPrimed || speaking) return;
+  const token = ++primeToken;
   try{
     speechAudio.muted = true;
     speechAudio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
     const played = speechAudio.play();
     if(played && played.then){
       played.then(()=>{
+        if(token !== primeToken || speaking) return;
         speechPrimed = true;
-        if(!speaking){
-          speechAudio.pause();
-          speechAudio.removeAttribute("src");
-          speechAudio.load();
-        }
+        speechAudio.pause();
         speechAudio.muted = false;
-      }).catch(()=>{ speechAudio.muted = false; });
+      }).catch(()=>{
+        if(token === primeToken && !speaking) speechAudio.muted = false;
+      });
     }
-  }catch(e){ speechAudio.muted = false; }
+  }catch(e){ if(!speaking) speechAudio.muted = false; }
 }
-["btnLive","btnRecord","btnSample","btnAutoVoice","btnSpeak"].forEach(id=>{
+["btnLive","btnRecord","btnSample","btnAutoVoice"].forEach(id=>{
   $(id).addEventListener("pointerdown", primeSpeechAudio);
 });
 function renderSpeakBtn(){
@@ -576,8 +580,10 @@ function renderSpeakBtn(){
     : (lang==="ur" ? btn.dataset.ur : btn.dataset.en);
 }
 function stopSpeechAudio(){
-  if(speechAbort){ try{ speechAbort.abort(); }catch(e){} speechAbort = null; }
+  primeToken++;
   try{ speechAudio.pause(); }catch(e){}
+  speechAudio.controls = false;
+  speechAudio.classList.add("hidden");
   if(speechAudioUrl){ try{ URL.revokeObjectURL(speechAudioUrl); }catch(e){} speechAudioUrl = ""; }
 }
 function stopSpeech(){
@@ -592,6 +598,7 @@ function stopSpeech(){
       if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     }catch(e){}
   }
+  setVoiceStatus("","");
   renderSpeakBtn();
 }
 function base64ToBlob(data, type){
@@ -601,10 +608,17 @@ function base64ToBlob(data, type){
   for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], {type: type || "audio/mpeg"});
 }
-async function fetchSpeechBlob(text, token){
-  if(speechCache.has(text)) return speechCache.get(text);
+const speechInFlight = new Map();
+function fetchSpeechBlob(text){
+  if(speechCache.has(text)) return Promise.resolve(speechCache.get(text));
+  if(speechInFlight.has(text)) return speechInFlight.get(text);
+  const promise = fetchSpeechBlobNow(text);
+  speechInFlight.set(text, promise);
+  promise.then(()=>speechInFlight.delete(text), ()=>speechInFlight.delete(text));
+  return promise;
+}
+async function fetchSpeechBlobNow(text){
   const ctrl = ("AbortController" in window) ? new AbortController() : null;
-  speechAbort = ctrl;
   const timer = ctrl ? setTimeout(()=>ctrl.abort(), 20000) : null;
   try{
     const r = await fetch(CFG.proxyBaseUrl + "/audio/speech", {
@@ -613,7 +627,6 @@ async function fetchSpeechBlob(text, token){
       body: JSON.stringify({input: text.slice(0, 1000)}),
       signal: ctrl ? ctrl.signal : undefined
     });
-    if(token !== speechToken) throw new Error("stale speech");
     if(!r.ok) throw new Error("speech HTTP " + r.status);
     const type = (r.headers.get("Content-Type") || "").toLowerCase();
     let blob = null;
@@ -637,7 +650,6 @@ async function fetchSpeechBlob(text, token){
     return blob;
   }finally{
     if(timer) clearTimeout(timer);
-    if(speechAbort === ctrl) speechAbort = null;
   }
 }
 async function playSpeechBlob(blob, token){
@@ -646,23 +658,41 @@ async function playSpeechBlob(blob, token){
   speechAudio.src = speechAudioUrl;
   speechAudio.muted = false;
   speechAudio.volume = 1;
-  await speechAudio.play();
-  speechPrimed = true;
   await new Promise((resolve, reject)=>{
-    let watch = null;
+    let watch = null, started = false, settled = false;
     const cleanup = ()=>{
       if(watch) clearInterval(watch);
+      speechAudio.removeEventListener("playing", onPlaying);
       speechAudio.removeEventListener("ended", done);
       speechAudio.removeEventListener("error", fail);
     };
-    const done = ()=>{ cleanup(); resolve(); };
-    const fail = ()=>{ cleanup(); reject(new Error("audio play failed")); };
+    const done = ()=>{ if(settled) return; settled = true; cleanup(); resolve(); };
+    const fail = err=>{
+      if(settled) return; settled = true; cleanup();
+      const code = speechAudio.error && speechAudio.error.code;
+      reject(err || new Error("audio file error" + (code ? " " + code : "")));
+    };
+    const onPlaying = ()=>{
+      started = true;
+      speechPrimed = true;
+      if(token === speechToken) setVoiceStatus("Voice is playing 🔊", "Awaz chal rahi hai 🔊");
+    };
+    speechAudio.addEventListener("playing", onPlaying);
     speechAudio.addEventListener("ended", done);
     speechAudio.addEventListener("error", fail);
     // Naya result purani awaz rok de to ye wait bhi khatam ho jaye.
     watch = setInterval(()=>{
-      if(token !== speechToken){ cleanup(); resolve(); }
+      if(token !== speechToken){ done(); }
     }, 250);
+    let played;
+    try{ played = speechAudio.play(); }catch(e){ fail(e); return; }
+    if(played && played.catch) played.catch(fail);
+    // play() keh de chal gaya par 2 second mein awaz shuru na ho to fail samjho.
+    setTimeout(()=>{
+      if(!started && !settled && token === speechToken && speechAudio.paused){
+        fail(new Error("audio did not start"));
+      }
+    }, 2000);
   });
 }
 // Browser wali awaz sirf backup hai: pehle Sign-Speak API ki MP3 chalti hai,
@@ -743,25 +773,70 @@ async function speakText(text, isAuto){
     speechKeepAlive = null;
     stopSpeechAudio();
     renderSpeakBtn();
-    if(!ok) setStatus("signStatus",
-      "Could not play speech. Turn sound on and try again.",
-      "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
+    if(ok){
+      setVoiceStatus("Voice finished ✓", "Awaz khatam ✓");
+      setTimeout(()=>{ if(token === speechToken && !speaking) setVoiceStatus("",""); }, 3000);
+    }else{
+      if(/trying phone voice/.test(statusMsg.voiceStatus.en)){
+        setVoiceStatus("Voice failed: server and phone voice both failed. Sound on karke Speak dobara dabao.",
+          "Awaz fail: server aur phone dono ki awaz nahi chali. Sound on karke Speak dobara dabao.");
+      }else{
+        setVoiceStatus("Voice failed. Sound on karke Speak dobara dabao.",
+          "Awaz fail ho gayi. Sound on karke Speak dobara dabao.");
+      }
+      setStatus("signStatus",
+        "Could not play speech. Turn sound on and try again.",
+        "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
+    }
   };
   if(LIVE){
+    setVoiceStatus("Loading voice…", "Awaz la raha hai…");
+    let blob = null;
     try{
-      const blob = await fetchSpeechBlob(clean, token);
-      if(token !== speechToken) return;
-      await playSpeechBlob(blob, token);
-      if(token === speechToken) finish(true);
-      return;
+      blob = await fetchSpeechBlob(clean);
     }catch(e){
       if(token !== speechToken) return;
-      // API MP3 na aaye to browser voice backup try karo.
+      setVoiceStatus("Server voice failed (" + (e && e.message || "net") + "), trying phone voice…",
+        "Server se awaz nahi aayi (" + (e && e.message || "net") + "), phone wali awaz try kar raha hai…");
+    }
+    if(blob){
+      if(token !== speechToken) return;
+      setVoiceStatus("Voice received, playing…", "Awaz mil gayi, chala raha hai…");
+      try{
+        await playSpeechBlob(blob, token);
+        if(token === speechToken) finish(true);
+        return;
+      }catch(e){
+        if(token !== speechToken) return;
+        if(e && e.name === "NotAllowedError"){
+          // Phone ne khud awaz rok di: play button dikhao, user ka tap pakka chalata hai.
+          speaking = false;
+          speechIsAuto = false;
+          speechAudio.controls = true;
+          speechAudio.classList.remove("hidden");
+          renderSpeakBtn();
+          setVoiceStatus("Phone blocked auto voice. Tap the play button below 🔊",
+            "Phone ne khud awaz rok di. Neeche play wala button dabao 🔊");
+          return;
+        }
+        setVoiceStatus("Voice file failed (" + (e && e.message || "play") + "), trying phone voice…",
+          "Awaz wali file nahi chali (" + (e && e.message || "play") + "), phone wali awaz try kar raha hai…");
+      }
     }
   }
   speakBrowserText(clean, token, wasSpeaking, finish);
 }
 $("btnSpeak").onclick = ()=>{ if(lastText) speakText(lastText, false); };
+speechAudio.addEventListener("playing", ()=>{
+  if(speechAudio.controls) setVoiceStatus("Voice is playing 🔊", "Awaz chal rahi hai 🔊");
+});
+speechAudio.addEventListener("ended", ()=>{
+  if(speechAudio.controls){
+    speechAudio.controls = false;
+    speechAudio.classList.add("hidden");
+    setVoiceStatus("Voice finished ✓", "Awaz khatam ✓");
+  }
+});
 $("btnAutoVoice").onclick = ()=>{
   autoVoiceOn = !autoVoiceOn;
   renderAutoVoice();
