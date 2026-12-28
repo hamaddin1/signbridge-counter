@@ -25,6 +25,8 @@ video{width:100%;max-width:100%;border-radius:14px;background:#000;aspect-ratio:
 .big{min-height:72px;width:100%;max-width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;overflow-wrap:anywhere}
 .rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
 .big:disabled{opacity:.75;cursor:default}
+.autovoice{min-height:56px;width:100%;max-width:100%;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-weight:800;font-size:16px;padding:10px;margin-top:8px;cursor:pointer;overflow-wrap:anywhere}
+.autovoice.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
 button:disabled{color:#e8f5ee;opacity:.75}
 .result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .note{color:#b9cdc2;font-size:14px}
@@ -81,6 +83,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
     <div class="note" data-en="Translation" data-ur="Tarjuma (English mein)"></div>
     <div class="result" id="signResult">—</div>
     <button class="big go" id="btnSpeak" data-en="🔊 Speak it" data-ur="🔊 Awaz sunao"></button>
+    <button type="button" class="autovoice on" id="btnAutoVoice" aria-pressed="true">🔊 Auto voice: ON</button>
   </div>
 </section>
 
@@ -150,9 +153,14 @@ const SAMPLES_UR = [
  "Shukriya, meharbani karke likh kar dein."
 ];
 let sampleIdx = 0, lastText = "", lastTextUr = "", lastDisplayEn = "", resultKind = "none", avatarCustom = false;
+let lastPendingEn = "", lastPendingUr = "";
 let lastCaptionEn = "", lastCaptionUr = "";
 function renderResult(){
   if(resultKind === "empty"){ $("signResult").textContent = EMPTY_MSG[lang]; return; }
+  if(resultKind === "pending"){
+    $("signResult").textContent = (lang === "ur" && lastPendingUr) ? lastPendingUr : lastDisplayEn;
+    return;
+  }
   if(!lastDisplayEn) return;
   if(lang === "ur" && lastTextUr){
     $("signResult").textContent = lastTextUr + (resultKind === "sample" ? "  (DEMO sample)" : "");
@@ -169,6 +177,15 @@ function renderCaption(){
 // badalte hi screen wala message bhi usi zuban mein ho jaye.
 let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}};
 let speaking = false;
+let autoVoiceOn = true; // naya tarjuma aate hi khud awaz, default ON
+function renderAutoVoice(){
+  const b = $("btnAutoVoice");
+  b.textContent = lang==="ur"
+    ? "🔊 Khud awaz: " + (autoVoiceOn ? "ON" : "OFF")
+    : "🔊 Auto voice: " + (autoVoiceOn ? "ON" : "OFF");
+  b.classList.toggle("on", autoVoiceOn);
+  b.setAttribute("aria-pressed", autoVoiceOn ? "true" : "false");
+}
 function setStatus(id,en,ur){ statusMsg[id] = {en:en||"", ur:ur||en||""}; renderStatus(id); }
 function renderStatus(id){ $(id).textContent = lang==="ur" ? statusMsg[id].ur : statusMsg[id].en; }
 function renderStatuses(){ renderStatus("signStatus"); renderStatus("textStatus"); }
@@ -188,6 +205,7 @@ function applyLang(){
   renderCaption();
   renderStatuses();
   if(speaking) $("btnSpeak").textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
+  renderAutoVoice();
   if(liveState!=="off") liveBtnLabel();
   $("langEn").classList.toggle("on", lang==="en");
   $("langUr").classList.toggle("on", lang==="ur");
@@ -382,7 +400,7 @@ $("btnRecord").onclick = async ()=>{
     }
     translateClip(blob);
   };
-  setResult(lang==="ur" ? "Record ho raha hai…" : "Recording…", "pending");
+  setResult("Recording…", "pending", "Record ho raha hai…");
   recorder.start();
   $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
   setStatus("signStatus","Recording…","Record ho raha hai…");
@@ -457,8 +475,15 @@ function setResult(t, kind, urText){
   lastText = (resultKind === "empty" || resultKind === "pending") ? "" : t.replace(/\s*\(DEMO sample\)\s*$/,"").trim();
   lastTextUr = (resultKind === "empty" || resultKind === "pending") ? "" : (urText || "");
   lastDisplayEn = t;
+  lastPendingEn = resultKind === "pending" ? t : "";
+  lastPendingUr = resultKind === "pending" ? (urText || t) : "";
   renderResult();
-  $("btnSpeak").disabled = !lastText;
+  $("btnSpeak").disabled = speaking || !lastText;
+  // Naya asal tarjuma (Live / Record / Sample) aate hi khud awaz bolo.
+  // Error/status/pending kabhi khud nahi bolte, sirf result bolta hai.
+  if(autoVoiceOn && lastText && (resultKind === "text" || resultKind === "sample")){
+    speakText(lastText, true);
+  }
 }
 // Asal sample ASL clip: Sign-Speak avatar ne "Hello, I need this medicine please" sign kiya tha.
 // Live mode mein yehi clip translation API ko jati hai, asal jawab aata hai.
@@ -470,7 +495,7 @@ $("btnSample").onclick = async ()=>{
     return;
   }
   setSignBusy(true);
-  setResult(lang==="ur" ? "Sample ishaara chal raha hai…" : "Playing sample sign…", "pending");
+  setResult("Playing sample sign…", "pending", "Sample ishaara chal raha hai…");
   setStatus("signStatus","Loading sample clip…","Sample clip load ho rahi hai…");
   try{
     const r = await fetch("sample.mp4");
@@ -495,80 +520,124 @@ $("btnSample").onclick = async ()=>{
 // Awaz pehle se tayyar rakho: kuch phone par voices dair se aati hain,
 // aur pehli dafa speak khaali chala jata hai. Is liye page khulte hi
 // voices load kar lo aur jab nayi voices aayein to English wali chun lo.
+// Voice list khaali ho to bhi default voice + lang "en-US" se bolo.
 let speechVoice = null;
+let speechToken = 0;
+let speechKeepAlive = null;
+let speechIsAuto = false;
 function loadVoices(){
   try{
-    const vs = speechSynthesis.getVoices();
+    const vs = speechSynthesis.getVoices() || [];
     speechVoice = vs.find(v=>v.lang && /^en[-_]/i.test(v.lang))
-      || vs.find(v=>v.lang && v.lang.startsWith("en")) || speechVoice;
-  }catch(e){}
+      || vs.find(v=>v.lang && v.lang.toLowerCase().startsWith("en")) || null;
+  }catch(e){ speechVoice = null; }
 }
 if("speechSynthesis" in window){
   loadVoices();
   try{ speechSynthesis.addEventListener("voiceschanged", loadVoices); }
   catch(e){ speechSynthesis.onvoiceschanged = loadVoices; }
 }
-$("btnSpeak").onclick = ()=>{
-  if(!lastText || speaking) return;
+function renderSpeakBtn(){
+  const btn = $("btnSpeak");
+  btn.disabled = speaking || !lastText;
+  btn.textContent = speaking
+    ? (lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…")
+    : (lang==="ur" ? btn.dataset.ur : btn.dataset.en);
+}
+function stopSpeech(){
+  speechToken++;
+  speaking = false;
+  speechIsAuto = false;
+  clearInterval(speechKeepAlive);
+  speechKeepAlive = null;
+  if("speechSynthesis" in window){
+    try{
+      if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    }catch(e){}
+  }
+  renderSpeakBtn();
+}
+// Ek hi speak function manual button aur auto voice dono ke liye.
+// Android Chrome par cancel() ke foran baad speak() aksar khaamosh reh jata hai,
+// is liye cancel sirf tab karo jab kuch bol/queue mein ho, aur phir 80ms ruk kar bolo.
+function speakText(text, isAuto){
+  const clean = String(text || "").trim();
+  if(!clean) return;
   if(!("speechSynthesis" in window)){
     setStatus("signStatus","Speech is not available on this device.","Is phone par awaz wala feature nahi hai.");
     return;
   }
   loadVoices();
-  const btn = $("btnSpeak");
+  const token = ++speechToken;
+  const wasSpeaking = speaking || speechSynthesis.speaking || speechSynthesis.pending;
   speaking = true;
-  btn.disabled = true;
-  btn.textContent = lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…";
-  let attempts = 0, started = false, keepAlive = null;
+  speechIsAuto = !!isAuto;
+  renderSpeakBtn();
+  clearInterval(speechKeepAlive);
+  // Lambi awaz beech mein ruk jaye to resume karte raho.
+  speechKeepAlive = setInterval(()=>{
+    if(token !== speechToken) return;
+    try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
+  }, 5000);
+  let attempts = 0;
   const finish = ok=>{
+    if(token !== speechToken) return;
     speaking = false;
-    clearInterval(keepAlive);
-    btn.disabled = !lastText;
-    btn.textContent = lang==="ur" ? btn.dataset.ur : btn.dataset.en;
+    speechIsAuto = false;
+    clearInterval(speechKeepAlive);
+    speechKeepAlive = null;
+    renderSpeakBtn();
     if(!ok) setStatus("signStatus",
       "Could not play speech. Turn sound on and try again.",
       "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
   };
   const attempt = ()=>{
+    if(token !== speechToken) return;
     attempts++;
-    started = false;
-    const u = new SpeechSynthesisUtterance(lastText);
-    u.lang = "en-US"; // tarjuma English mein hai, is liye awaz bhi English
-    u.rate = 0.95;
-    try{ if(speechVoice) u.voice = speechVoice; }catch(e){ speechVoice = null; }
-    let settled = false;
-    u.onstart = ()=>{ started = true; };
-    u.onend = ()=>{ if(!settled){ settled = true; finish(true); } };
-    u.onerror = ()=>{
-      if(settled) return;
+    let started = false, settled = false;
+    const retryOrFail = ()=>{
+      if(settled || token !== speechToken) return;
       settled = true;
       // Ek dafa fail ho jaye to app khud dobara try kare, user ko nahi dabana parega.
-      if(attempts < 2){ try{ speechSynthesis.cancel(); }catch(e){} setTimeout(attempt, 250); }
-      else finish(false);
+      if(attempts < 2){
+        try{
+          if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+        }catch(e){}
+        setTimeout(attempt, 80);
+      }else finish(false);
     };
-    try{ speechSynthesis.resume(); }catch(e){}
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = "en-US"; // tarjuma English mein hai, is liye awaz bhi English
+    u.rate = 1;
+    u.pitch = 1;
+    u.volume = 1;
+    try{ if(speechVoice) u.voice = speechVoice; }catch(e){ speechVoice = null; }
+    u.onstart = ()=>{ if(token === speechToken) started = true; };
+    u.onend = ()=>{ if(!settled && token === speechToken){ settled = true; finish(true); } };
+    u.onerror = retryOrFail;
+    try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
     try{ speechSynthesis.speak(u); }
-    catch(e){
-      if(settled) return;
-      settled = true;
-      if(attempts < 2) setTimeout(attempt, 250);
-      else finish(false);
-      return;
-    }
+    catch(e){ retryOrFail(); return; }
     // Kuch phone par awaz shuru hi nahi hoti aur error bhi nahi aata:
-    // 1.2 second mein start na ho to ek dafa khud dobara try karo.
+    // 1 second mein start na ho to ek dafa khud dobara try karo.
     setTimeout(()=>{
-      if(started || settled) return;
-      settled = true;
-      try{ speechSynthesis.cancel(); }catch(e){}
-      if(attempts < 2) attempt();
-      else finish(false);
-    }, 1200);
+      if(started || settled || token !== speechToken) return;
+      retryOrFail();
+    }, 1000);
   };
-  // Lambi awaz beech mein ruk jaye to resume karte raho.
-  keepAlive = setInterval(()=>{ try{ speechSynthesis.resume(); }catch(e){} }, 5000);
-  try{ speechSynthesis.cancel(); }catch(e){}
-  attempt();
+  if(wasSpeaking){
+    // Naya result purani awaz rok kar bolega; cancel ke baad 80ms ka waqfa lazmi hai.
+    try{ speechSynthesis.cancel(); }catch(e){}
+    setTimeout(attempt, 80);
+  }else{
+    attempt();
+  }
+}
+$("btnSpeak").onclick = ()=>{ if(lastText) speakText(lastText, false); };
+$("btnAutoVoice").onclick = ()=>{
+  autoVoiceOn = !autoVoiceOn;
+  renderAutoVoice();
+  if(!autoVoiceOn && speaking && speechIsAuto) stopSpeech();
 };
 
 // --- Text -> Sign ---
@@ -758,7 +827,7 @@ $("btnLive").onclick = async ()=>{
     return;
   }
   if(liveState==="ready"){
-    setResult(lang==="ur"?"Ishaara karo…":"Sign now…","pending");
+    setResult("Sign now…","pending","Ishaara karo…");
     liveSend({type:"slr.start"});
     liveState="signing"; liveBtnLabel();
     return;
