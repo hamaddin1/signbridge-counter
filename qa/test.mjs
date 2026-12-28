@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url),'utf8');
 const cfg = fs.readFileSync(new URL('../config.js', import.meta.url),'utf8');
+const worker = fs.readFileSync(new URL('../proxy/worker.js', import.meta.url),'utf8');
 let pass=0, fail=0;
 const t=(name,cond)=>{ cond?pass++:fail++; console.log((cond?'PASS':'FAIL')+' '+name); };
 
@@ -102,11 +103,19 @@ t('koi direct status assignment nahi', !html.includes('$("signStatus").textConte
 t('speak error dono zuban mein', html.includes('setStatus("signStatus",') && html.includes('Awaz nahi chal saki') && html.includes('Could not play speech'));
 t('speak rate pitch volume 1', html.includes('u.rate = 1;') && html.includes('u.pitch = 1;') && html.includes('u.volume = 1;'));
 t('speak voice khaali ho to default en-US', html.includes('|| null;') && html.includes('if(speechVoice) u.voice = speechVoice') && html.includes('u.lang = "en-US"'));
-t('cancel sirf bolte/queue par + 80ms waqfa', html.includes('const wasSpeaking = speaking || speechSynthesis.speaking || speechSynthesis.pending') && html.includes('if(wasSpeaking)') && html.includes('setTimeout(attempt, 80)') && !html.includes('speechSynthesis.cancel(); }catch(e){}\n  attempt();'));
+t('cancel sirf bolte/queue par + 80ms waqfa', html.includes('const wasSpeaking = speaking || ("speechSynthesis" in window') && html.includes('if(wasSpeaking)') && html.includes('setTimeout(attempt, 80)'));
 t('auto voice toggle default ON', html.includes('id="btnAutoVoice"') && html.includes('let autoVoiceOn = true') && html.includes('Auto voice: ON') && html.includes('Khud awaz: '));
 t('auto voice sirf asal result par', html.includes('if(autoVoiceOn && lastText && (resultKind === "text" || resultKind === "sample"))') && html.includes('speakText(lastText, true)'));
 t('auto OFF par manual speak phir bhi chale', html.includes('$("btnSpeak").onclick = ()=>{ if(lastText) speakText(lastText, false); };'));
 t('naya result purani awaz roke', html.includes('const token = ++speechToken') && html.includes('Naya result purani awaz rok kar bolega'));
 t('sample placeholder dono zuban + switch par badle', html.includes('setResult("Playing sample sign…", "pending", "Sample ishaara chal raha hai…")') && html.includes('lastPendingUr'));
+
+t('api speech pehle, browser backup baad mein', html.indexOf('fetchSpeechBlob(clean, token)') < html.lastIndexOf('speakBrowserText(clean, token, wasSpeaking, finish)') && html.includes('CFG.proxyBaseUrl + "/audio/speech"') && html.includes('JSON.stringify({input: text.slice(0, 1000)})'));
+t('mp3 audio element se bajti hai', html.includes('const speechAudio = new Audio()') && html.includes('URL.createObjectURL(blob)') && html.includes('await speechAudio.play()'));
+t('auto awaz ke liye tap par audio khulta hai', html.includes('function primeSpeechAudio()') && html.includes('"btnLive","btnRecord","btnSample","btnAutoVoice","btnSpeak"') && html.includes('addEventListener("pointerdown", primeSpeechAudio)'));
+t('nayi awaz purani mp3 aur fetch rokti hai', html.includes('function stopSpeechAudio()') && html.includes('speechAbort.abort()') && html.includes('speechAudio.pause()') && html.includes('URL.revokeObjectURL(speechAudioUrl)'));
+t('mp3 cache dobara credit nahi lagata', html.includes('const speechCache = new Map()') && html.includes('if(speechCache.has(text)) return speechCache.get(text)'));
+t('proxy audio speech allow + post only', worker.includes('/^\\/audio\\/speech$/') && worker.includes('url.pathname === "/audio/speech"') && worker.includes('method_not_allowed'));
+t('proxy speech text cap + format variants', worker.includes('slice(0, 1000)') && worker.includes('{ input: text }') && worker.includes('{ input: { text } }') && worker.includes('[400, 404, 422].includes(upstream.status)'));
 console.log(`\nQA: ${pass}/${pass+fail} pass`);
 process.exit(fail?1:0);

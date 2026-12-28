@@ -525,6 +525,12 @@ let speechVoice = null;
 let speechToken = 0;
 let speechKeepAlive = null;
 let speechIsAuto = false;
+let speechAbort = null;
+let speechAudioUrl = "";
+let speechPrimed = false;
+const speechAudio = new Audio();
+speechAudio.preload = "auto";
+const speechCache = new Map(); // ek hi jumla dobara aaye to MP3 cache se, credit dobara nahi lagega
 function loadVoices(){
   try{
     const vs = speechSynthesis.getVoices() || [];
@@ -537,6 +543,31 @@ if("speechSynthesis" in window){
   try{ speechSynthesis.addEventListener("voiceschanged", loadVoices); }
   catch(e){ speechSynthesis.onvoiceschanged = loadVoices; }
 }
+// Phone par auto awaz tab chalti hai jab audio pehle kisi tap se khul chuka ho.
+// Live/Record/Sample ke tap par ek khaamosh chhoti awaz se audio khol lo,
+// phir result aane par wohi audio element asal MP3 bajata hai.
+function primeSpeechAudio(){
+  if(speechPrimed || speaking) return;
+  try{
+    speechAudio.muted = true;
+    speechAudio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    const played = speechAudio.play();
+    if(played && played.then){
+      played.then(()=>{
+        speechPrimed = true;
+        if(!speaking){
+          speechAudio.pause();
+          speechAudio.removeAttribute("src");
+          speechAudio.load();
+        }
+        speechAudio.muted = false;
+      }).catch(()=>{ speechAudio.muted = false; });
+    }
+  }catch(e){ speechAudio.muted = false; }
+}
+["btnLive","btnRecord","btnSample","btnAutoVoice","btnSpeak"].forEach(id=>{
+  $(id).addEventListener("pointerdown", primeSpeechAudio);
+});
 function renderSpeakBtn(){
   const btn = $("btnSpeak");
   btn.disabled = speaking || !lastText;
@@ -544,12 +575,18 @@ function renderSpeakBtn(){
     ? (lang==="ur" ? "🔊 Bol raha hai…" : "🔊 Speaking…")
     : (lang==="ur" ? btn.dataset.ur : btn.dataset.en);
 }
+function stopSpeechAudio(){
+  if(speechAbort){ try{ speechAbort.abort(); }catch(e){} speechAbort = null; }
+  try{ speechAudio.pause(); }catch(e){}
+  if(speechAudioUrl){ try{ URL.revokeObjectURL(speechAudioUrl); }catch(e){} speechAudioUrl = ""; }
+}
 function stopSpeech(){
   speechToken++;
   speaking = false;
   speechIsAuto = false;
   clearInterval(speechKeepAlive);
   speechKeepAlive = null;
+  stopSpeechAudio();
   if("speechSynthesis" in window){
     try{
       if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -557,22 +594,82 @@ function stopSpeech(){
   }
   renderSpeakBtn();
 }
-// Ek hi speak function manual button aur auto voice dono ke liye.
-// Android Chrome par cancel() ke foran baad speak() aksar khaamosh reh jata hai,
-// is liye cancel sirf tab karo jab kuch bol/queue mein ho, aur phir 80ms ruk kar bolo.
-function speakText(text, isAuto){
-  const clean = String(text || "").trim();
-  if(!clean) return;
-  if(!("speechSynthesis" in window)){
-    setStatus("signStatus","Speech is not available on this device.","Is phone par awaz wala feature nahi hai.");
-    return;
+function base64ToBlob(data, type){
+  const clean = String(data || "").replace(/^data:[^,]+,/, "").replace(/\s/g, "");
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], {type: type || "audio/mpeg"});
+}
+async function fetchSpeechBlob(text, token){
+  if(speechCache.has(text)) return speechCache.get(text);
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  speechAbort = ctrl;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 20000) : null;
+  try{
+    const r = await fetch(CFG.proxyBaseUrl + "/audio/speech", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({input: text.slice(0, 1000)}),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if(token !== speechToken) throw new Error("stale speech");
+    if(!r.ok) throw new Error("speech HTTP " + r.status);
+    const type = (r.headers.get("Content-Type") || "").toLowerCase();
+    let blob = null;
+    if(type.includes("application/json")){
+      const j = await r.json();
+      const url = (j && (j.url || j.audio_url || (j.output && (j.output.url || j.output.audio_url)))) || "";
+      const data = (j && (j.data || j.audio || j.base64 || (j.output && (j.output.data || j.output.audio || j.output.base64)))) || "";
+      if(url && /^https:\/\//i.test(url)){
+        const audioRes = await fetch(url, {signal: ctrl ? ctrl.signal : undefined});
+        if(!audioRes.ok) throw new Error("speech file HTTP " + audioRes.status);
+        blob = await audioRes.blob();
+      }else if(data){
+        blob = base64ToBlob(data, "audio/mpeg");
+      }
+    }else{
+      blob = await r.blob();
+    }
+    if(!blob || !blob.size) throw new Error("speech empty");
+    if(speechCache.size >= 20) speechCache.delete(speechCache.keys().next().value);
+    speechCache.set(text, blob);
+    return blob;
+  }finally{
+    if(timer) clearTimeout(timer);
+    if(speechAbort === ctrl) speechAbort = null;
   }
+}
+async function playSpeechBlob(blob, token){
+  stopSpeechAudio();
+  speechAudioUrl = URL.createObjectURL(blob);
+  speechAudio.src = speechAudioUrl;
+  speechAudio.muted = false;
+  speechAudio.volume = 1;
+  await speechAudio.play();
+  speechPrimed = true;
+  await new Promise((resolve, reject)=>{
+    let watch = null;
+    const cleanup = ()=>{
+      if(watch) clearInterval(watch);
+      speechAudio.removeEventListener("ended", done);
+      speechAudio.removeEventListener("error", fail);
+    };
+    const done = ()=>{ cleanup(); resolve(); };
+    const fail = ()=>{ cleanup(); reject(new Error("audio play failed")); };
+    speechAudio.addEventListener("ended", done);
+    speechAudio.addEventListener("error", fail);
+    // Naya result purani awaz rok de to ye wait bhi khatam ho jaye.
+    watch = setInterval(()=>{
+      if(token !== speechToken){ cleanup(); resolve(); }
+    }, 250);
+  });
+}
+// Browser wali awaz sirf backup hai: pehle Sign-Speak API ki MP3 chalti hai,
+// kyun ke is phone par speechSynthesis khaamosh reh jata hai.
+function speakBrowserText(clean, token, wasSpeaking, finish){
+  if(!("speechSynthesis" in window)){ finish(false); return; }
   loadVoices();
-  const token = ++speechToken;
-  const wasSpeaking = speaking || speechSynthesis.speaking || speechSynthesis.pending;
-  speaking = true;
-  speechIsAuto = !!isAuto;
-  renderSpeakBtn();
   clearInterval(speechKeepAlive);
   // Lambi awaz beech mein ruk jaye to resume karte raho.
   speechKeepAlive = setInterval(()=>{
@@ -580,17 +677,6 @@ function speakText(text, isAuto){
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
   }, 5000);
   let attempts = 0;
-  const finish = ok=>{
-    if(token !== speechToken) return;
-    speaking = false;
-    speechIsAuto = false;
-    clearInterval(speechKeepAlive);
-    speechKeepAlive = null;
-    renderSpeakBtn();
-    if(!ok) setStatus("signStatus",
-      "Could not play speech. Turn sound on and try again.",
-      "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
-  };
   const attempt = ()=>{
     if(token !== speechToken) return;
     attempts++;
@@ -632,6 +718,48 @@ function speakText(text, isAuto){
   }else{
     attempt();
   }
+}
+// Ek hi speak function manual button aur auto voice dono ke liye.
+// Pehle API se MP3 la kar bajao; API fail ho to browser voice backup chalao.
+async function speakText(text, isAuto){
+  const clean = String(text || "").trim();
+  if(!clean) return;
+  const token = ++speechToken;
+  const wasSpeaking = speaking || ("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending));
+  speaking = true;
+  speechIsAuto = !!isAuto;
+  renderSpeakBtn();
+  stopSpeechAudio();
+  if("speechSynthesis" in window){
+    try{
+      if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    }catch(e){}
+  }
+  const finish = ok=>{
+    if(token !== speechToken) return;
+    speaking = false;
+    speechIsAuto = false;
+    clearInterval(speechKeepAlive);
+    speechKeepAlive = null;
+    stopSpeechAudio();
+    renderSpeakBtn();
+    if(!ok) setStatus("signStatus",
+      "Could not play speech. Turn sound on and try again.",
+      "Awaz nahi chal saki. Phone ka sound on karke dobara try karo.");
+  };
+  if(LIVE){
+    try{
+      const blob = await fetchSpeechBlob(clean, token);
+      if(token !== speechToken) return;
+      await playSpeechBlob(blob, token);
+      if(token === speechToken) finish(true);
+      return;
+    }catch(e){
+      if(token !== speechToken) return;
+      // API MP3 na aaye to browser voice backup try karo.
+    }
+  }
+  speakBrowserText(clean, token, wasSpeaking, finish);
 }
 $("btnSpeak").onclick = ()=>{ if(lastText) speakText(lastText, false); };
 $("btnAutoVoice").onclick = ()=>{
