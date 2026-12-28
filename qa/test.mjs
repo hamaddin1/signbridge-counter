@@ -31,7 +31,10 @@ t('overflow wrap result', html.includes('overflow-wrap:anywhere') && html.includ
 t('body overflow-x hidden', html.includes('overflow-x:hidden'));
 t('avatar video element rehta hai', html.includes('id="avatarVideo"') && !html.includes('avatarBox").innerHTML'));
 t('avatar url DOM se, innerHTML nahi', html.includes('video.src = url'));
-t('sample live mein API nahi bhejta', html.includes('btnSample").onclick = ()=>{') && !html.includes('translateClip(new Blob([]'));
+t('sample asal ASL clip API ko bhejta hai', html.includes('fetch("sample.mp4")') && html.includes('translateClip(new Blob([blob], {type:"video/mp4"}))'));
+t('sample clip file repo mein hai', fs.existsSync(new URL('../sample.mp4', import.meta.url)) && fs.statSync(new URL('../sample.mp4', import.meta.url)).size > 10000);
+t('sample DEMO mein labelled rehta hai', html.includes('if(!LIVE)') && html.includes('(DEMO sample)'));
+t('sample ke baad camera wapas lagta hai', html.includes('$("cam").srcObject !== stream'));
 t('viewport meta', html.includes('width=device-width'));
 t('max-width 720', html.includes('max-width:720px'));
 t('LIVE/DEMO badge', html.includes('id="modeBadge"') && html.includes('"LIVE"') && html.includes('"DEMO"'));

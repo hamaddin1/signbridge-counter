@@ -244,7 +244,10 @@ function setSignBusy(busy){
   $("btnRecord").disabled = busy && !(recorder && recorder.state === "recording");
 }
 async function ensureCam(){
-  if(stream && stream.getTracks().some(t=>t.readyState === "live")) return true;
+  if(stream && stream.getTracks().some(t=>t.readyState === "live")){
+    if($("cam").srcObject !== stream){ $("cam").removeAttribute("src"); $("cam").loop = false; $("cam").srcObject = stream; try{ await $("cam").play(); }catch(e){} }
+    return true;
+  }
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     $("signStatus").textContent = lang==="ur" ? "Is browser mein camera nahi khul sakta. Sample try karo." : "Camera is not available in this browser. Try a sample.";
@@ -352,10 +355,36 @@ function setResult(t, kind){
   $("signResult").textContent = t;
   $("btnSpeak").disabled = !lastText;
 }
-$("btnSample").onclick = ()=>{
+// Asal sample ASL clip: Sign-Speak avatar ne "Hello, I need this medicine please" sign kiya tha.
+// Live mode mein yehi clip translation API ko jati hai, asal jawab aata hai.
+$("btnSample").onclick = async ()=>{
   if(signBusy || (recorder && recorder.state === "recording")) return;
-  setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
-  $("signStatus").textContent = lang==="ur" ? "Ye sample jawab hai, asal tarjuma record karne se hoga." : "This is a sample answer; record a sign for a real translation.";
+  if(!LIVE){
+    setResult(SAMPLES[sampleIdx++ % SAMPLES.length] + "  (DEMO sample)", "sample");
+    $("signStatus").textContent = lang==="ur" ? "Ye sample jawab hai, asal tarjuma record karne se hoga." : "This is a sample answer; record a sign for a real translation.";
+    return;
+  }
+  setSignBusy(true);
+  setResult(lang==="ur" ? "Sample ishaara chal raha hai…" : "Playing sample sign…", "pending");
+  $("signStatus").textContent = lang==="ur" ? "Sample clip load ho rahi hai…" : "Loading sample clip…";
+  try{
+    const r = await fetch("sample.mp4");
+    if(!r.ok) throw new Error("sample load failed");
+    const blob = await r.blob();
+    if(!blob.size) throw new Error("sample empty");
+    const cam = $("cam");
+    cam.srcObject = null;
+    cam.src = "sample.mp4";
+    cam.loop = true;
+    try{ await cam.play(); }catch(e){}
+    $("signStatus").textContent = lang==="ur" ? "Ye asal ASL sample hai, is ka tarjuma ho raha hai…" : "This is a real ASL sample, translating it now…";
+    await translateClip(new Blob([blob], {type:"video/mp4"}));
+  }catch(e){
+    setResult(lang==="ur" ? "Sample clip load nahi hui, dobara try karo." : "Sample clip could not load, try again.", "empty");
+    $("signStatus").textContent = "";
+  }finally{
+    setSignBusy(false);
+  }
 };
 $("btnSpeak").onclick = ()=>{
   if(!lastText) return;
