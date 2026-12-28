@@ -60,7 +60,7 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
 <section id="panelSign" class="card">
   <video id="cam" playsinline muted></video>
   <div class="status" id="signStatus"></div>
-  <button class="big rec" id="btnRecord" data-en="● Record sign (max 20s)" data-ur="● Ishaara record karo (max 20s)"></button>
+  <button class="big rec" id="btnRecord" data-en="● Record sign (max 12s)" data-ur="● Ishaara record karo (max 12s)"></button>
   <button class="big alt" id="btnSample" data-en="Try a sample sign" data-ur="Sample ishaara try karo"></button>
   <div class="card" style="background:#0e1830">
     <div class="note" data-en="Translation" data-ur="Tarjuma"></div>
@@ -90,7 +90,7 @@ footer{color:var(--mut);font-size:13px;margin-top:18px;line-height:1.5;overflow-
 <script src="config.js"></script>
 <script>
 "use strict";
-const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glance",maxClipSeconds:20};
+const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
 const LIVE = !!CFG.proxyBaseUrl;
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -208,9 +208,9 @@ function jobDone(j){
 function jobFailed(j){
   return !!j && (j.status === "failed" || j.status === "cancelled" || j.status === "canceled" || !!j.error);
 }
-async function fetchJson(url, options){
+async function fetchJson(url, options, timeoutMs){
   const ctrl = ("AbortController" in window) ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(()=>ctrl.abort(), 30000) : null;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), timeoutMs || 30000) : null;
   try{
     const r = await fetch(url, Object.assign({}, options || {}, ctrl ? {signal: ctrl.signal} : {}));
     let data = null;
@@ -227,9 +227,9 @@ async function pollJob(id, path, kind, initial){
   if(initial && jobFailed(initial)) throw new Error("job failed");
   if(initial && jobDone(initial)) return parse(initial);
   if(!id) throw new Error("missing job id");
-  for(let i=0;i<40;i++){
-    await wait(2000);
-    const j = await fetchJson(CFG.proxyBaseUrl + path + encodeURIComponent(id));
+  for(let i=0;i<100;i++){
+    await wait(600);
+    const j = await fetchJson(CFG.proxyBaseUrl + path + encodeURIComponent(id), null, 10000);
     if(jobFailed(j)) throw new Error("job failed");
     if(jobDone(j)) return parse(j);
   }
@@ -251,7 +251,7 @@ async function ensureCam(){
     return false;
   }
   try{
-    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
     $("cam").srcObject = stream;
     try{ await $("cam").play(); }catch(e){}
     return true;
@@ -273,11 +273,13 @@ $("btnRecord").onclick = async ()=>{
   camOpening = false;
   if(!ok) return;
   chunks = [];
-  const mime = ["video/webm;codecs=vp9","video/webm","video/mp4"].find(m=>{
+  const mime = ["video/webm;codecs=vp8","video/webm","video/mp4"].find(m=>{
     try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; }
   });
   try{
-    recorder = mime ? new MediaRecorder(stream, {mimeType: mime}) : new MediaRecorder(stream);
+    const recOpts = {videoBitsPerSecond: 600000};
+    if(mime) recOpts.mimeType = mime;
+    recorder = new MediaRecorder(stream, recOpts);
   }catch(e){
     $("signStatus").textContent = lang==="ur" ? "Recording shuru nahi hui, dobara try karo." : "Recording could not start, try again.";
     return;
@@ -285,12 +287,12 @@ $("btnRecord").onclick = async ()=>{
   recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
   recorder.onerror = ()=>{
     clearTimeout(recTimer);
-    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 20s)" : "● Record sign (max 20s)";
+    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 12s)" : "● Record sign (max 12s)";
     $("signStatus").textContent = lang==="ur" ? "Recording mein masla aaya, dobara try karo." : "Recording hit a problem, try again.";
   };
   recorder.onstop = ()=>{
     clearTimeout(recTimer);
-    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 20s)" : "● Record sign (max 20s)";
+    $("btnRecord").textContent = lang==="ur" ? "● Ishaara record karo (max 12s)" : "● Record sign (max 12s)";
     const type = (recorder.mimeType || "video/webm").split(";")[0].trim() || "video/webm";
     const blob = new Blob(chunks, {type});
     if(!blob.size){
@@ -299,10 +301,11 @@ $("btnRecord").onclick = async ()=>{
     }
     translateClip(blob);
   };
+  setResult(lang==="ur" ? "Record ho raha hai…" : "Recording…", "pending");
   recorder.start();
   $("btnRecord").textContent = lang==="ur" ? "■ Ruko aur tarjuma karo" : "■ Stop and translate";
   $("signStatus").textContent = lang==="ur" ? "Record ho raha hai…" : "Recording…";
-  recTimer = setTimeout(()=>{ if(recorder && recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||20)*1000);
+  recTimer = setTimeout(()=>{ if(recorder && recorder.state==="recording") recorder.stop(); }, (CFG.maxClipSeconds||12)*1000);
 };
 async function translateClip(blob){
   setSignBusy(true);
@@ -316,11 +319,19 @@ async function translateClip(blob){
     }
     const data = await blobToBase64(blob);
     if(!data) throw new Error("empty clip");
-    const job = await fetchJson(CFG.proxyBaseUrl + "/sign/translations", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({model: CFG.model, input:{data, mime_type: blob.type || "video/webm"}})
-    });
-    const text = cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job));
+    $("signStatus").textContent = (lang==="ur" ? "Tarjuma ho raha hai… " : "Translating… ") + Math.max(1, Math.round(blob.size/1024)) + " KB";
+    const runModel = async model => {
+      const job = await fetchJson(CFG.proxyBaseUrl + "/sign/translations", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({model, input:{data, mime_type: blob.type || "video/webm"}})
+      }, 90000);
+      return cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job));
+    };
+    let text = await runModel(CFG.model);
+    if(!text && CFG.fallbackModel && CFG.fallbackModel !== CFG.model){
+      $("signStatus").textContent = lang==="ur" ? "Pehla model samajh nahi paya, zyada accurate model se dobara…" : "First model could not read it, retrying with the more accurate model…";
+      text = await runModel(CFG.fallbackModel);
+    }
     if(!text){
       setResult(EMPTY_MSG[lang], "empty");
       $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
@@ -329,14 +340,15 @@ async function translateClip(blob){
     setResult(text, "text");
     $("signStatus").textContent = "";
   }catch(e){
-    $("signStatus").textContent = lang==="ur" ? "Tarjuma nahi hua, dobara try karo." : "Translation failed, try again.";
+    setResult(lang==="ur" ? "Tarjuma nahi hua, dobara try karo." : "Translation failed, try again.", "empty");
+    $("signStatus").textContent = lang==="ur" ? "Dobara record karke try karo." : "Please record again and try again.";
   }finally{
     setSignBusy(false);
   }
 }
 function setResult(t, kind){
   resultKind = kind || "text";
-  lastText = resultKind === "empty" ? "" : t.replace(/\s*\(DEMO sample\)\s*$/,"").trim();
+  lastText = (resultKind === "empty" || resultKind === "pending") ? "" : t.replace(/\s*\(DEMO sample\)\s*$/,"").trim();
   $("signResult").textContent = t;
   $("btnSpeak").disabled = !lastText;
 }
