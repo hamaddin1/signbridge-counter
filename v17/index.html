@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Connect v17</title>
+<title>SignBridge Connect v17.1</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -50,7 +50,12 @@ textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px
 @keyframes slide{from{margin-left:0}to{margin-left:60%}}
 .hidden{display:none!important}
 footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
-.callvideos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.callvideos video{aspect-ratio:3/4}
+.callvideos{display:grid;grid-template-columns:1fr;gap:10px}.callvideos video{aspect-ratio:3/4;object-fit:cover;background:#000}
+.callvideos .remotebox video{aspect-ratio:3/4}
+.callvideos .localbox{position:relative}
+.callvideos .localbox video{aspect-ratio:4/3}
+#localVideo{transform:scaleX(-1)}
+.callhint{font-size:15px;color:#ffd54a;font-weight:700}
 @media(max-width:420px){.tabs button{font-size:14px;padding:6px}.grid{grid-template-columns:1fr}.result{font-size:23px}h1{font-size:23px}}
 </style>
 </head>
@@ -59,7 +64,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17</span>
+  <span id="versionBadge" class="badge version">v17.1</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -120,9 +125,10 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
   <h2 style="margin:4px 0" data-en="📞 Internet Video Call (app to app)" data-ur="📞 Internet Video Call (app se app)"></h2>
   <p class="note" data-en="🔒 Camera/mic only start when you create or join a room. Call video goes phone-to-phone (WebRTC). Sign translation clip is sent to Sign-Speak server only when you tap Translate sign. Nothing is recorded." data-ur="🔒 Camera/mic sirf room banane ya join karne par chalega. Call video phone se phone jati hai. Ishaara tarjuma sirf button dabane par Sign-Speak server ko jata hai. Kuch record nahi hota."></p>
   <div class="status" id="callStatus" aria-live="polite"></div>
+  <p class="callhint" data-en="1) Tap Create room. 2) Send the invite link to the other phone. 3) Other person opens link and taps Join room. Call connects when both are in." data-ur="1) Room banao dabao. 2) Invite link doosray phone ko bhejo. 3) Doosra banda link khol kar Join room dabaye. Dono aa jayein to call jud jayegi."></p>
   <div class="callvideos">
-    <div><div class="note" data-en="Other person" data-ur="Doosra banda"></div><video id="remoteVideo" playsinline autoplay></video></div>
-    <div><div class="note" data-en="You" data-ur="Tum"></div><video id="localVideo" playsinline autoplay muted></video></div>
+    <div class="remotebox"><div class="note" data-en="Other person (big screen)" data-ur="Doosra banda (bari screen)"></div><video id="remoteVideo" playsinline autoplay></video></div>
+    <div class="localbox"><div class="note" data-en="You (your camera)" data-ur="Tum (tumhara camera)"></div><video id="localVideo" playsinline autoplay muted></video></div>
   </div>
   <div class="result" id="callCaption" aria-live="polite">—</div>
   <div class="grid">
@@ -190,7 +196,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=17"></script>
+<script src="config.js?v=171"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1231,7 +1237,7 @@ async function getCallMedia(){
   if(callStream && callStream.getTracks().some(t=>t.readyState==="live")) return callStream;
   callStream=await navigator.mediaDevices.getUserMedia({
     audio:{echoCancellation:true,noiseSuppression:true},
-    video: callAudioOnly ? false : {facingMode:callFacing,width:{ideal:640},height:{ideal:480}}
+    video: callAudioOnly ? false : {facingMode:callFacing,width:{ideal:720},height:{ideal:960},aspectRatio:{ideal:0.75}}
   });
   $("localVideo").srcObject=callStream;
   return callStream;
@@ -1342,7 +1348,7 @@ $("btnFlipCam").onclick=async()=>{
   if(!callStream||!callStream.getVideoTracks().length){ callStatus("Start a video call first.","Pehle video call shuru karo."); return; }
   callFacing=callFacing==="user"?"environment":"user";
   try{
-    const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:callFacing,width:{ideal:640},height:{ideal:480}}});
+    const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:callFacing,width:{ideal:720},height:{ideal:960},aspectRatio:{ideal:0.75}}});
     const nt=ns.getVideoTracks()[0];
     const sender=callPC?callPC.getSenders().find(s=>s.track&&s.track.kind==="video"):null;
     if(sender) await sender.replaceTrack(nt);
