@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SignBridge Messenger</title>
+<style>
+:root{--bg:#0b1220;--card:#141f36;--card2:#1b2a47;--ink:#eef3ff;--mut:#9fb0cf;--acc:#22c55e;--acc2:#f5b301;--red:#e5484d;--line:#26365a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.96);padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#22c55e,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:22px}
+h1{font-size:19px;margin:0} .sub{color:var(--mut);font-size:12px}
+.badge{background:var(--acc2);color:#111;font-weight:800;font-size:11px;border-radius:99px;padding:2px 8px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.note{color:var(--mut);font-size:13px;line-height:1.5}
+.warn{background:#3a2b07;border:1px solid #8a6d1a;color:#ffe1a1;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin-bottom:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 14px;background:var(--card2);color:var(--ink);font-weight:700;min-height:48px}
+button:disabled{opacity:.45}
+.go{background:var(--acc);color:#06280f}.alt{background:#24365c}.danger{background:var(--red);color:#fff}.gold{background:var(--acc2);color:#111}
+.big{width:100%;margin-top:10px;font-size:16px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+input,textarea{width:100%;background:#0e1830;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:13px;font:inherit;margin-top:8px}
+.idbox{font-size:24px;font-weight:900;letter-spacing:1px;text-align:center;background:#0e1830;border:2px dashed var(--line);border-radius:14px;padding:14px;word-break:break-all}
+#qrBox{background:#fff;padding:12px;border-radius:14px;margin:12px auto;text-align:center;color:#111;width:fit-content;min-height:60px}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#22c55e);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto}
+.grow{flex:1;min-width:0}.name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:48px;height:48px;padding:0;font-size:20px;flex:0 0 auto}
+.unread{background:var(--acc);color:#06280f;font-weight:900;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:12px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0e1830;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:transparent;color:var(--mut);font-size:11px;padding:6px 2px;min-height:56px;border-radius:12px}
+nav button .ic{display:block;font-size:21px;margin-bottom:2px}
+nav button.on{color:var(--ink);background:var(--card2)}
+.overlay{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
+.overlay.on{display:flex}
+.ovhead{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);background:#0e1830}
+#msgList{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.45;word-break:break-word;background:var(--card2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:#14532d;align-self:flex-end;border-bottom-left-radius:16px;border-bottom-right-radius:4px}
+.msg .meta{display:block;font-size:11px;color:var(--mut);margin-top:4px}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#0e1830}
+.composer input{margin:0;flex:1}.composer button{flex:0 0 auto}
+#callView{background:#05080f}
+#remoteVideo{width:100%;flex:1;object-fit:cover;background:#000;min-height:0}
+#localVideo{position:absolute;right:14px;top:76px;width:104px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:2px solid var(--line);background:#111;transform:scaleX(-1)}
+.callbar{display:flex;gap:8px;padding:12px;flex-wrap:wrap}.callbar button{flex:1;min-width:70px}
+video.ai{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:14px}
+.result{background:#0e1830;border:1px solid var(--line);border-radius:14px;padding:14px;font-size:18px;font-weight:700;min-height:56px;margin-top:10px;word-break:break-word}
+.status{color:var(--acc2);font-weight:700;font-size:14px;margin-top:10px;line-height:1.5;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.phrase{text-align:left;line-height:1.35}.phrase small{display:block;color:var(--mut);font-weight:400}
+.hidden{display:none!important}
+.langrow button.on{background:var(--acc2);color:#111}
+h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🤟</div>
+  <div class="grow"><h1>SignBridge Messenger</h1><div class="sub" data-en="Chat, call and sign language — one app" data-ur="Chat, call aur ishaaron ki zuban — ek app"></div></div>
+  <span class="badge">Phase 1</span>
+</header>
+<main>
+<!-- CHATS -->
+<section id="viewChats" class="view on">
+  <div class="warn" data-en="Honest note: messages and calls work only when BOTH phones have this app open at the same time. There is no server account or push notification yet, so nothing arrives while the app is closed." data-ur="Seedhi baat: message aur call sirf tab chalte hain jab DONO phone par ye app khuli ho. Abhi server account ya push notification nahi hai, app band ho to kuch nahi aata."></div>
+  <div class="row">
+    <button class="alt" id="btnGroups">👥 <span data-en="Groups" data-ur="Groups"></span></button>
+    <button class="alt" id="btnChannels">📣 <span data-en="Channels" data-ur="Channels"></span></button>
+  </div>
+  <h3 data-en="Your chats" data-ur="Tumhari chats"></h3>
+  <div id="chatList"></div>
+  <p class="note" id="chatEmpty" data-en="No contacts yet. Go to Contacts, share your SignBridge ID, and add the other person's ID." data-ur="Abhi koi contact nahi. Contacts mein jao, apni SignBridge ID bhejo, aur doosray banday ki ID add karo."></p>
+</section>
+
+<!-- CALLS -->
+<section id="viewCalls" class="view">
+  <div class="card">
+    <h2 data-en="📞 Call with a room code" data-ur="📞 Room code se call"></h2>
+    <p class="note" data-en="Create a room and share the code, or join with a code the other person sent. Works phone-to-phone over the internet (WebRTC)." data-ur="Room banao aur code bhejo, ya doosray banday ke bheje code se join karo. Internet par phone se phone call hoti hai (WebRTC)."></p>
+    <input id="roomCodeIn" maxlength="8" autocomplete="off" placeholder="ROOM CODE" style="text-transform:uppercase;text-align:center;font-size:22px;font-weight:900" aria-label="Room code">
+    <div class="row">
+      <button class="go big" id="btnCreateRoom" data-en="➕ Create room" data-ur="➕ Room banao"></button>
+      <button class="go big" id="btnJoinRoom" data-en="📲 Join room" data-ur="📲 Room join karo"></button>
+    </div>
+    <button class="alt big" id="btnAudioRoom" data-en="🎧 Audio-only room" data-ur="🎧 Sirf awaz wala room"></button>
+    <p class="note" data-en="Note: on some strict networks (office Wi-Fi, some 4G) the call may not connect because there is no TURN relay server yet — that needs a paid/card service. On normal home Wi-Fi / mobile data it usually connects." data-ur="Note: kuch sakht networks (office Wi-Fi, kuch 4G) par call nahi judegi kyunke abhi TURN relay server nahi hai — us ke liye paid/card service chahiye. Aam ghar Wi-Fi / mobile data par aam tor par jud jati hai."></p>
+  </div>
+  <h3 data-en="Call history (this phone only)" data-ur="Call history (sirf is phone par)"></h3>
+  <div id="callHistory"></div>
+  <p class="note" id="callHistEmpty" data-en="No calls yet." data-ur="Abhi koi call nahi hui."></p>
+</section>
+
+<!-- CONTACTS -->
+<section id="viewContacts" class="view">
+  <div class="card">
+    <h2 data-en="🪪 My SignBridge ID" data-ur="🪪 Meri SignBridge ID"></h2>
+    <p class="note" data-en="This ID is made on your phone only — there is no server account yet. Share it so people can add you. If you clear app data, a new ID will be made." data-ur="Ye ID sirf tumhare phone par banti hai — abhi server account nahi hai. Logon ko bhejo taake woh tumhein add karein. App data clear kiya to nayi ID banegi."></p>
+    <div class="idbox" id="myIdOut">…</div>
+    <div id="qrBox"></div>
+    <div class="row">
+      <button class="alt" id="btnCopyId" data-en="📋 Copy ID" data-ur="📋 ID copy karo"></button>
+      <button class="alt" id="btnShareId" data-en="↗ Share ID" data-ur="↗ ID bhejo"></button>
+    </div>
+    <div class="status" id="contactStatus"></div>
+  </div>
+  <div class="card">
+    <h2 data-en="➕ Add contact" data-ur="➕ Contact add karo"></h2>
+    <input id="addName" maxlength="40" data-en-ph="Name (e.g. Ahmed)" data-ur-ph="Naam (maslan Ahmed)" aria-label="Contact name">
+    <input id="addId" maxlength="20" autocomplete="off" placeholder="SB-XXXX-XXXX" style="text-transform:uppercase" aria-label="SignBridge ID">
+    <button class="go big" id="btnAddContact" data-en="Add contact" data-ur="Contact add karo"></button>
+    <button class="alt big" id="btnScanQr" data-en="📷 Scan QR to add" data-ur="📷 QR scan karke add karo"></button>
+    <video id="qrScanVideo" class="ai hidden" playsinline muted style="margin-top:10px"></video>
+    <button class="danger big hidden" id="btnCloseScan" data-en="✖ Close camera" data-ur="✖ Camera band karo"></button>
+  </div>
+  <h3 data-en="Contacts (saved on this phone)" data-ur="Contacts (is phone par save)"></h3>
+  <div id="contactList"></div>
+</section>
+
+<!-- AI -->
+<section id="viewAI" class="view">
+  <div class="warn" data-en="Sign language supported: American Sign Language (ASL) only. This is NOT Pakistani Sign Language (PSL) — PSL support needs a verified dataset and model, which we do not have yet." data-ur="Ishaaron ki zuban: sirf American Sign Language (ASL). Ye Pakistani Sign Language (PSL) NAHI hai — PSL ke liye verified data aur model chahiye, jo abhi hamare paas nahi."></div>
+  <div class="card">
+    <h2 data-en="🤟 Sign → Text + Voice" data-ur="🤟 Ishaara → Text + Awaz"></h2>
+    <video id="aiCam" class="ai" playsinline muted></video>
+    <button class="go big" id="btnAiRecord" data-en="● Record my sign (5 seconds)" data-ur="● Mera ishaara record karo (5 second)"></button>
+    <div class="result" id="aiResult">—</div>
+    <button class="alt big" id="btnAiSpeak" data-en="🔊 Speak the result" data-ur="🔊 Natija sunao"></button>
+    <div class="status" id="aiStatus"></div>
+  </div>
+  <div class="card">
+    <h2 data-en="⌨️ Text → Sign avatar + Voice" data-ur="⌨️ Text → Ishaaron wala avatar + Awaz"></h2>
+    <video id="aiAvatar" class="ai hidden" controls autoplay playsinline></video>
+    <textarea id="aiText" maxlength="300" data-en-ph="Type a message…" data-ur-ph="Message likho…" aria-label="Text for avatar"></textarea>
+    <button class="go big" id="btnAiAvatar" data-en="🤟 Show in sign" data-ur="🤟 Ishaaron mein dikhao"></button>
+    <button class="alt big" id="btnAiTextSpeak" data-en="🔊 Speak this text" data-ur="🔊 Likha hua sunao"></button>
+  </div>
+  <div class="card">
+    <h2 data-en="🚨 Emergency phrases (tap to speak)" data-ur="🚨 Emergency jumlay (dabao, awaz aayegi)"></h2>
+    <div class="grid" id="emergencyGrid"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="viewSettings" class="view">
+  <div class="card">
+    <h2 data-en="👤 Profile" data-ur="👤 Profile"></h2>
+    <input id="profileName" maxlength="40" data-en-ph="Your name" data-ur-ph="Tumhara naam" aria-label="Your name">
+    <button class="go big" id="btnSaveName" data-en="Save name" data-ur="Naam save karo"></button>
+    <p class="note"><span data-en="My SignBridge ID:" data-ur="Meri SignBridge ID:"></span> <b id="myIdSettings"></b></p>
+  </div>
+  <div class="card">
+    <h2 data-en="🌐 Language" data-ur="🌐 Zuban"></h2>
+    <div class="row langrow">
+      <button id="langEn">English</button>
+      <button id="langUr">Roman Urdu</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 data-en="🔒 Privacy — seedhi baat" data-ur="🔒 Privacy — seedhi baat"></h2>
+    <p class="note" data-en="Calls go phone-to-phone and are encrypted in transit by WebRTC. Chat messages pass through our relay server, so this is NOT end-to-end encrypted yet. Nothing is recorded by us. Screenshot by the other phone cannot be blocked in a browser." data-ur="Call phone se phone jati hai aur WebRTC se raste mein encrypted hoti hai. Chat message hamare relay server se guzarta hai, is liye ye abhi end-to-end encrypted NAHI hai. Hum kuch record nahi karte. Doosray phone ka screenshot browser mein roka nahi ja sakta."></p>
+  </div>
+  <div class="card">
+    <h2 data-en="🚧 Not yet — needs a backend" data-ur="🚧 Abhi nahi — backend chahiye"></h2>
+    <div id="placeholderList"></div>
+  </div>
+  <div class="card">
+    <button class="danger big" id="btnClearData" data-en="🗑 Clear my data on this phone" data-ur="🗑 Is phone ka mera data mitao"></button>
+    <p class="note" data-en="This deletes your ID, contacts, chats and call history from this phone only." data-ur="Is se tumhari ID, contacts, chats aur call history sirf is phone se mit jayegi."></p>
+  </div>
+</section>
+</main>
+
+<!-- CHAT OVERLAY -->
+<div id="chatView" class="overlay" role="dialog" aria-label="Chat">
+  <div class="ovhead">
+    <button class="iconbtn alt" id="btnChatBack" aria-label="Back">←</button>
+    <div class="avatar" id="chatAvatar">?</div>
+    <div class="grow"><div class="name" id="chatName">—</div><div class="small" id="chatSub">—</div></div>
+    <button class="iconbtn alt" id="btnChatAudio" aria-label="Audio call">🎧</button>
+    <button class="iconbtn go" id="btnChatVideo" aria-label="Video call">📹</button>
+  </div>
+  <div class="warn" style="margin:10px 14px 0" id="chatWarn"></div>
+  <div id="msgList"></div>
+  <div class="composer">
+    <input id="msgIn" maxlength="500" data-en-ph="Type a message…" data-ur-ph="Message likho…" aria-label="Message">
+    <button class="go" id="btnSend" data-en="Send" data-ur="Bhejo"></button>
+  </div>
+</div>
+
+<!-- CALL OVERLAY -->
+<div id="callView" class="overlay" role="dialog" aria-label="Call">
+  <div class="ovhead">
+    <div class="grow"><div class="name" id="callName">—</div><div class="small" id="callSub">—</div></div>
+    <div class="badge" id="callTimer">00:00</div>
+  </div>
+  <video id="remoteVideo" playsinline autoplay></video>
+  <video id="localVideo" playsinline autoplay muted></video>
+  <div class="status" id="callStatus" style="padding:0 14px"></div>
+  <div class="callbar" id="incomingBar">
+    <button class="go" id="btnAccept" data-en="✅ Accept" data-ur="✅ Uthao"></button>
+    <button class="danger" id="btnReject" data-en="❌ Reject" data-ur="❌ Kaato"></button>
+  </div>
+  <div class="callbar" id="callBar">
+    <button class="alt" id="btnMute" data-en="🎙 Mute" data-ur="🎙 Awaz band"></button>
+    <button class="alt" id="btnCamOff" data-en="📷 Camera off" data-ur="📷 Camera band"></button>
+    <button class="alt" id="btnFlip" data-en="🔄 Flip" data-ur="🔄 Camera badlo"></button>
+    <button class="alt" id="btnSpeaker" data-en="🔊 Speaker" data-ur="🔊 Speaker"></button>
+    <button class="danger" id="btnEndCall" data-en="📴 End" data-ur="📴 Khatam"></button>
+  </div>
+</div>
+
+<!-- PLACEHOLDER OVERLAY -->
+<div id="phView" class="overlay" role="dialog" aria-label="Not yet">
+  <div class="ovhead">
+    <button class="iconbtn alt" id="btnPhBack" aria-label="Back">←</button>
+    <div class="name" id="phTitle">—</div>
+  </div>
+  <div style="padding:16px">
+    <div class="warn" id="phBody"></div>
+    <p class="note" data-en="This screen is honest: the feature does not exist yet. We will not show fake success." data-ur="Ye screen seedhi hai: ye feature abhi hai hi nahi. Hum jhooti kamyabi nahi dikhayenge."></p>
+  </div>
+</div>
+
+<nav id="bottomNav">
+  <button data-view="Chats" class="on"><span class="ic">💬</span><span data-en="Chats" data-ur="Chats"></span></button>
+  <button data-view="Calls"><span class="ic">📞</span><span data-en="Calls" data-ur="Calls"></span></button>
+  <button data-view="Contacts"><span class="ic">👤</span><span data-en="Contacts" data-ur="Contacts"></span></button>
+  <button data-view="AI"><span class="ic">🤟</span><span data-en="SignBridge AI" data-ur="SignBridge AI"></span></button>
+  <button data-view="Settings"><span class="ic">⚙️</span><span data-en="Settings" data-ur="Settings"></span></button>
+</nav>
+<script>
+"use strict";
+// SignBridge Messenger Phase 1 — alag development copy.
+// Purani SignBridge Counter app ko ye file nahi chhooti.
+// Signaling + Sign-Speak proxy wohi maujooda Cloudflare Worker hai.
+const PROXY = "https://signbridge-proxy.pone0473.workers.dev";
+const SIGNAL = "wss://signbridge-proxy.pone0473.workers.dev";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try{ return localStorage.getItem("sbm-"+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem("sbm-"+k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem("sbm-"+k); }catch(e){} }
+};
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+let lang = store.get("lang") || "ur";
+function t(en,ur){ return lang==="ur" ? (ur||en) : en; }
+function applyLang(){
+  document.querySelectorAll("[data-en]").forEach(el=>{ el.textContent = lang==="ur" ? el.dataset.ur : el.dataset.en; });
+  document.querySelectorAll("[data-en-ph]").forEach(el=>{ el.placeholder = lang==="ur" ? el.dataset.urPh : el.dataset.enPh; });
+  $("langEn").classList.toggle("on", lang==="en");
+  $("langUr").classList.toggle("on", lang==="ur");
+  renderAll();
+}
+// ---------- Identity (phone par local, server account abhi nahi) ----------
+const ID_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function genId(){
+  const buf = new Uint8Array(8); crypto.getRandomValues(buf);
+  const s = [...buf].map(b=>ID_CHARS[b % ID_CHARS.length]).join("");
+  return "SB-" + s.slice(0,4) + "-" + s.slice(4,8);
+}
+let myId = store.get("my-id");
+if(!myId || !/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(myId)){ myId = genId(); store.set("my-id", myId); }
+let myName = store.get("my-name") || "";
+function normId(v){ return String(v||"").trim().toUpperCase().replace(/\s+/g,""); }
+function validId(v){ return /^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normId(v)); }
+// Dono phone ek hi room code banayein: IDs tartib mein jod kar hash.
+// Worker sirf 4-8 harf/number wala code leta hai, is liye 8 harf ka code.
+function roomFor(otherId){
+  const pair = [myId, normId(otherId)].sort().join("|");
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(let i=0;i<pair.length;i++){
+    h1 = Math.imul(h1 ^ pair.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + pair.charCodeAt(i) * (i+7), 0x85ebca6b) >>> 0;
+  }
+  let out = "", x = (h1 ^ h2) >>> 0;
+  for(let i=0;i<8;i++){ out += ID_CHARS[x % ID_CHARS.length]; x = Math.floor(x / ID_CHARS.length) + h1 % 97 + i * 13; }
+  return out;
+}
+// ---------- Local data ----------
+function loadJson(k, dflt){ try{ const v = JSON.parse(store.get(k)||""); return v==null ? dflt : v; }catch(e){ return dflt; } }
+let contacts = loadJson("contacts", []);           // [{id,name}]
+let chats = loadJson("chats", {});                  // {contactId:[{mine,text,ts,ok}]}
+let unread = loadJson("unread", {});                // {contactId:n}
+let callHistory = loadJson("call-history", []);     // [{name,kind,when,note}]
+function saveAll(){
+  store.set("contacts", JSON.stringify(contacts));
+  store.set("chats", JSON.stringify(chats));
+  store.set("unread", JSON.stringify(unread));
+  store.set("call-history", JSON.stringify(callHistory.slice(0,50)));
+}
+function contactById(id){ return contacts.find(c=>c.id===normId(id)) || null; }
+function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtTime(ts){ try{ return new Date(ts).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+// ---------- Navigation ----------
+document.querySelectorAll("#bottomNav button").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("#bottomNav button").forEach(x=>x.classList.toggle("on", x===b));
+    ["Chats","Calls","Contacts","AI","Settings"].forEach(v=>$("view"+v).classList.toggle("on", v===b.dataset.view));
+  };
+});
+// ---------- Honest placeholders ----------
+const PLACEHOLDERS = [
+  ["👥 Groups", "Group chat abhi nahi hai. Is ke liye server backend chahiye jahan group aur members save hon. Phase 1 mein sirf 1-1 chat/call hai.", "Group chat does not exist yet. It needs a server backend to store groups and members. Phase 1 has 1-to-1 chat/call only."],
+  ["📣 Channels", "Channels abhi nahi hain. Is ke liye server backend, channel database aur moderation chahiye.", "Channels do not exist yet. They need a server backend, channel database and moderation."],
+  ["🪪 Server account / login", "Abhi koi server account nahi hai. Tumhari ID sirf is phone par banti hai. Asal account ke liye database, password hashing aur recovery system chahiye — backend ka kaam hai.", "There is no server account yet. Your ID is made on this phone only. A real account needs a database, password hashing and recovery — backend work."],
+  ["🔐 End-to-end encryption", "Chat abhi end-to-end encrypted NAHI hai: message relay server se guzarta hai. Call WebRTC se phone-to-phone encrypted jati hai. Asal E2EE ke liye reviewed protocol aur key system chahiye, aur daawa sirf review ke baad hoga.", "Chat is NOT end-to-end encrypted yet: messages pass through the relay server. Calls go phone-to-phone encrypted by WebRTC. Real E2EE needs a reviewed protocol and key system, and will only be claimed after review."],
+  ["🔔 Push notifications", "Push notification abhi nahi hai. App band ho to message/call ki khabar nahi milegi. Is ke liye push service aur server chahiye.", "Push notifications do not exist yet. If the app is closed you will not hear about messages/calls. This needs a push service and server."],
+  ["📱 Multi-device sync", "Doosray phone par wohi account/chat abhi nahi chal sakta. Is ke liye server account aur sync backend chahiye.", "The same account/chats cannot run on another phone yet. This needs a server account and sync backend."],
+  ["☎️ SIM / landline call", "Aam mobile number par call is app se nahi hoti. Us ke liye paid telephony provider aur credit chahiye hoga, pehle qeemat bata kar tumhari ijazat li jayegi.", "Calling a normal mobile number is not possible from this app. That needs a paid telephony provider and credit; price will be shown and your approval taken first."]
+];
+function showPlaceholder(title, ur, en){
+  $("phTitle").textContent = title;
+  $("phBody").textContent = t(en, ur);
+  $("phView").classList.add("on");
+}
+$("btnPhBack").onclick = ()=>$("phView").classList.remove("on");
+$("btnGroups").onclick = ()=>showPlaceholder(PLACEHOLDERS[0][0], PLACEHOLDERS[0][1], PLACEHOLDERS[0][2]);
+$("btnChannels").onclick = ()=>showPlaceholder(PLACEHOLDERS[1][0], PLACEHOLDERS[1][1], PLACEHOLDERS[1][2]);
+function renderPlaceholders(){
+  $("placeholderList").innerHTML = "";
+  PLACEHOLDERS.forEach(p=>{
+    const b = document.createElement("button");
+    b.className = "alt big"; b.style.textAlign = "left";
+    b.textContent = p[0] + " — " + t("not yet", "abhi nahi");
+    b.onclick = ()=>showPlaceholder(p[0], p[1], p[2]);
+    $("placeholderList").appendChild(b);
+  });
+}
+// ---------- QR (CDN library, na mile to ID text) ----------
+function makeQr(text){
+  const box = $("qrBox"); box.innerHTML = "";
+  const draw = ()=>{ try{ new QRCode(box,{text,width:200,height:200,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ box.textContent = text; } };
+  if(window.QRCode){ draw(); return; }
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  s.onload = draw;
+  s.onerror = ()=>{ box.textContent = t("QR could not load. Share your ID text: ","QR load nahi hua. ID likh kar bhejo: ") + text; };
+  document.head.appendChild(s);
+}
+// ---------- Contacts ----------
+function renderContacts(){
+  $("myIdOut").textContent = myId;
+  $("myIdSettings").textContent = myId;
+  const list = $("contactList"); list.innerHTML = "";
+  contacts.forEach(c=>{
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = '<div class="avatar">'+esc((c.name||"?").slice(0,1).toUpperCase())+'</div>'+
+      '<div class="grow"><div class="name">'+esc(c.name)+'</div><div class="small">'+esc(c.id)+'</div></div>';
+    const bChat = document.createElement("button"); bChat.className="iconbtn go"; bChat.textContent="💬"; bChat.setAttribute("aria-label","Chat");
+    bChat.onclick = ()=>openChat(c);
+    const bVid = document.createElement("button"); bVid.className="iconbtn alt"; bVid.textContent="📹"; bVid.setAttribute("aria-label","Video call");
+    bVid.onclick = ()=>{ openChat(c); startOutgoingCall(false); };
+    const bDel = document.createElement("button"); bDel.className="iconbtn alt"; bDel.textContent="🗑"; bDel.setAttribute("aria-label","Delete contact");
+    bDel.onclick = ()=>{
+      if(!confirm(t("Delete this contact from this phone?","Ye contact is phone se mita dein?"))) return;
+      contacts = contacts.filter(x=>x.id!==c.id); saveAll(); renderAll();
+    };
+    d.append(bChat,bVid,bDel); list.appendChild(d);
+  });
+}
+$("btnCopyId").onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(myId); $("contactStatus").textContent = t("ID copied ✓","ID copy ho gayi ✓"); }
+  catch(e){ $("contactStatus").textContent = t("Copy failed — long-press the ID above.","Copy nahi hua — upar wali ID lamba dabao."); }
+};
+$("btnShareId").onclick = async ()=>{
+  const text = t("My SignBridge ID: ","Meri SignBridge ID: ") + myId;
+  if(navigator.share){ try{ await navigator.share({title:"SignBridge Messenger", text}); }catch(e){} }
+  else $("btnCopyId").click();
+};
+$("btnAddContact").onclick = ()=>{
+  const name = $("addName").value.trim();
+  const id = normId($("addId").value);
+  if(!validId(id)){ $("contactStatus").textContent = t("Write a correct ID, like SB-AB12-CD34.","Sahi ID likho, maslan SB-AB12-CD34."); return; }
+  if(id === myId){ $("contactStatus").textContent = t("That is your own ID.","Ye tumhari apni ID hai."); return; }
+  if(contactById(id)){ $("contactStatus").textContent = t("This contact is already added.","Ye contact pehle se add hai."); return; }
+  contacts.push({id, name: name || id});
+  $("addName").value = ""; $("addId").value = "";
+  saveAll(); renderAll();
+  $("contactStatus").textContent = t("Contact added ✓ Now open chat — the other person must also add your ID and open the app.","Contact add ho gaya ✓ Ab chat kholo — doosray banday ko bhi tumhari ID add karke app kholni hogi.");
+};
+// QR scan (browser support ho to)
+let qrScanStream = null;
+$("btnScanQr").onclick = async ()=>{
+  if(!("BarcodeDetector" in window)){
+    $("contactStatus").textContent = t("QR scan is not supported in this browser. Type the ID instead.","Is browser mein QR scan nahi hai. ID likh do.");
+    return;
+  }
+  try{
+    qrScanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    const v = $("qrScanVideo"); v.srcObject = qrScanStream;
+    v.classList.remove("hidden"); $("btnCloseScan").classList.remove("hidden");
+    await v.play();
+    const det = new BarcodeDetector({formats:["qr_code"]});
+    $("contactStatus").textContent = t("Point camera at the QR code…","Camera QR par rakho…");
+    const tick = async ()=>{
+      if(!qrScanStream) return;
+      try{
+        const codes = await det.detect(v);
+        if(codes.length){
+          const raw = String(codes[0].rawValue||"").toUpperCase();
+          const m = raw.match(/SB-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+          stopQrScan();
+          if(m){ $("addId").value = m[0]; $("contactStatus").textContent = t("ID read ✓ Now write a name and tap Add.","ID parh li ✓ Ab naam likho aur Add dabao."); }
+          else $("contactStatus").textContent = t("QR read but no SignBridge ID in it.","QR parha gaya lekin SignBridge ID nahi mili.");
+          return;
+        }
+      }catch(e){}
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }catch(e){ $("contactStatus").textContent = t("Camera permission denied.","Camera ki ijazat nahi mili."); }
+};
+function stopQrScan(){
+  if(qrScanStream){ qrScanStream.getTracks().forEach(x=>x.stop()); qrScanStream = null; }
+  $("qrScanVideo").classList.add("hidden"); $("btnCloseScan").classList.add("hidden");
+}
+$("btnCloseScan").onclick = stopQrScan;
+// ---------- Chats list ----------
+function renderChats(){
+  const list = $("chatList"); list.innerHTML = "";
+  $("chatEmpty").style.display = contacts.length ? "none" : "";
+  contacts.forEach(c=>{
+    const msgs = chats[c.id] || [];
+    const last = msgs[msgs.length-1];
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = '<div class="avatar">'+esc((c.name||"?").slice(0,1).toUpperCase())+'</div>'+
+      '<div class="grow"><div class="name">'+esc(c.name)+'</div><div class="small">'+
+      esc(last ? last.text : t("Tap to chat","Chat ke liye dabao"))+'</div></div>'+
+      (unread[c.id] ? '<span class="unread">'+unread[c.id]+'</span>' : '');
+    d.onclick = ()=>openChat(c);
+    list.appendChild(d);
+  });
+}
+function renderCallHistory(){
+  const list = $("callHistory"); list.innerHTML = "";
+  $("callHistEmpty").style.display = callHistory.length ? "none" : "";
+  callHistory.slice(0,20).forEach(h=>{
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = '<div class="avatar">'+(h.kind==="audio"?"🎧":"📹")+'</div>'+
+      '<div class="grow"><div class="name">'+esc(h.name)+'</div><div class="small">'+
+      esc(new Date(h.when).toLocaleString())+' — '+esc(h.note)+'</div></div>';
+    list.appendChild(d);
+  });
+}
+function addHistory(name, kind, note){
+  callHistory.unshift({name, kind, when: Date.now(), note});
+  callHistory = callHistory.slice(0,50); saveAll(); renderCallHistory();
+}
+function renderAll(){ renderContacts(); renderChats(); renderCallHistory(); renderPlaceholders(); }
+</script>
+<script>
+"use strict";
+// ---------- Session: ek room = ek WebSocket (+ call ho to ek PeerConnection) ----------
+// Signaling wohi Worker hai: /signal/CODE, sirf 2 banday, message relay hota hai,
+// server par kuch save nahi hota. Isi liye dono ka app khula hona lazmi hai.
+let S = null; // {room, contact, manual, ws, pc, stream, peerPresent, polite, makingOffer, ignoreOffer, pendingIce, queue, retries, ended, audioOnly, inCall, pendingInvite, facing, startedAt, timer}
+let openContact = null;
+
+function chatStatusLine(){
+  if(!S) return "";
+  if(S.peerPresent) return t("🟢 Other person is in the room — messages will reach now.","🟢 Doosra banda room mein hai — message abhi pohanchay ga.");
+  return t("🟡 Waiting: other person has not opened this chat yet. Messages sent now will NOT reach — wait for green.","🟡 Intezaar: doosray banday ne abhi ye chat nahi kholi. Abhi bheja message NAHI pohanchay ga — hari line ka intezaar karo.");
+}
+function refreshChatHead(){
+  if(!openContact) return;
+  $("chatName").textContent = openContact.name;
+  $("chatAvatar").textContent = (openContact.name||"?").slice(0,1).toUpperCase();
+  $("chatSub").textContent = openContact.id;
+  $("chatWarn").textContent = chatStatusLine();
+}
+function renderMsgs(){
+  const list = $("msgList"); list.innerHTML = "";
+  if(!openContact) return;
+  (chats[openContact.id]||[]).forEach(m=>{
+    const d = document.createElement("div");
+    d.className = "msg" + (m.mine ? " me" : "");
+    d.innerHTML = esc(m.text) + '<span class="meta">' + fmtTime(m.ts) +
+      (m.mine ? (m.ok ? " ✓ " + t("sent","bhej diya") : " ⚠ " + t("did not reach (other person was not online)","nahi gaya (doosra online nahi tha)")) : "") +
+      "</span>";
+    list.appendChild(d);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+function openChat(contact){
+  openContact = contact;
+  unread[contact.id] = 0; saveAll();
+  $("chatView").classList.add("on");
+  connectRoom(roomFor(contact.id), contact, false);
+  refreshChatHead(); renderMsgs(); renderChats();
+}
+$("btnChatBack").onclick = ()=>{
+  $("chatView").classList.remove("on");
+  if(S && !S.inCall) closeSession(true);
+  openContact = null; renderChats();
+};
+function connectRoom(room, contact, manual){
+  if(S && S.room === room && S.ws && S.ws.readyState <= 1){ S.contact = contact || S.contact; return; }
+  if(S) closeSession(true);
+  S = {room, contact: contact||null, manual: !!manual, ws:null, pc:null, stream:null,
+       peerPresent:false, polite:false, makingOffer:false, ignoreOffer:false,
+       pendingIce:[], queue:[], retries:0, ended:false, audioOnly:false,
+       inCall:false, pendingInvite:null, facing:"user", startedAt:0, timer:null};
+  openSignal();
+}
+function openSignal(){
+  const sess = S;
+  sess.ws = new WebSocket(SIGNAL + "/signal/" + sess.room);
+  sess.ws.onopen = ()=>{
+    sess.retries = 0;
+    const q = sess.queue; sess.queue = [];
+    q.forEach(o=>{ try{ sess.ws.send(JSON.stringify(o)); }catch(e){} });
+    refreshChatHead();
+    if(sess.manual && sess.inCall) callStatus(t("Waiting for the other person… share code ","Doosray banday ka intezaar hai… code bhejo: ") + sess.room);
+  };
+  sess.ws.onmessage = async ev=>{
+    let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    try{
+      if(m.type === "peer-joined"){
+        sess.peerPresent = true; sess.polite = false; // pehle wala offer bhejta hai
+        refreshChatHead();
+        if(sess.pendingInvite){ const inv = sess.pendingInvite; sess.pendingInvite = null; sendInvite(inv); }
+        else if(sess.inCall && sess.pc) await makeOffer(false);
+        else if(sess.manual && sess.inCall) callStatus(t("Other person joined, connecting…","Doosra banda aa gaya, jud raha hai…"));
+      }
+      else if(m.type === "peer-left"){
+        sess.peerPresent = false; refreshChatHead();
+        if(sess.inCall) callStatus(t("Other person left.","Doosra banda chala gaya."));
+      }
+      else if(m.type === "room-full"){
+        callStatus(t("Room is full (2 people max).","Room bhar gaya hai (sirf 2 banday)."));
+        $("chatWarn").textContent = t("⚠ Room is full — someone else is already in this room.","⚠ Room bhar gaya hai — is room mein pehle se koi hai.");
+      }
+      else if(m.type === "offer"){
+        if(!sess.pc) return;
+        const collision = sess.makingOffer || sess.pc.signalingState !== "stable";
+        sess.ignoreOffer = !sess.polite && collision;
+        if(sess.ignoreOffer) return;
+        sess.polite = true; sess.peerPresent = true;
+        await sess.pc.setRemoteDescription(m.sdp);
+        for(const c of sess.pendingIce){ try{ await sess.pc.addIceCandidate(c); }catch(e){} }
+        sess.pendingIce = [];
+        await sess.pc.setLocalDescription();
+        wsSend({type:"answer", sdp:sess.pc.localDescription});
+      }
+      else if(m.type === "answer"){
+        if(sess.pc && sess.pc.signalingState === "have-local-offer"){
+          await sess.pc.setRemoteDescription(m.sdp);
+          for(const c of sess.pendingIce){ try{ await sess.pc.addIceCandidate(c); }catch(e){} }
+          sess.pendingIce = [];
+        }
+      }
+      else if(m.type === "ice"){
+        if(!sess.pc) return;
+        if(!sess.pc.remoteDescription) sess.pendingIce.push(m.candidate);
+        else { try{ await sess.pc.addIceCandidate(m.candidate); }catch(e){ if(!sess.ignoreOffer) throw e; } }
+      }
+      else if(m.type === "chat"){ onChatMsg(m); }
+    }catch(e){}
+  };
+  sess.ws.onclose = ()=>{
+    if(sess.ended || S !== sess) return;
+    if(sess.retries < 10){
+      sess.retries++;
+      setTimeout(()=>{ if(!sess.ended && S === sess) openSignal(); }, Math.min(1000*Math.pow(2,sess.retries-1), 8000));
+    } else {
+      $("chatWarn").textContent = t("⚠ Could not connect. Check internet and reopen the chat.","⚠ Jud nahi saka. Net check karke chat dobara kholo.");
+    }
+  };
+}
+function wsSend(obj){
+  if(!S) return;
+  if(S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(obj));
+  else S.queue.push(obj);
+}
+function closeSession(notify){
+  if(!S) return;
+  const sess = S; S = null;
+  sess.ended = true;
+  if(notify && sess.ws && sess.ws.readyState === 1){ try{ sess.ws.send(JSON.stringify({type:"leave"})); }catch(e){} }
+  clearInterval(sess.timer);
+  try{ sess.ws && sess.ws.close(); }catch(e){}
+  try{ sess.pc && sess.pc.close(); }catch(e){}
+  if(sess.stream){ sess.stream.getTracks().forEach(x=>x.stop()); }
+  $("localVideo").srcObject = null; $("remoteVideo").srcObject = null;
+}
+// ---------- Chat messages ----------
+function onChatMsg(m){
+  const kind = m.kind || "text";
+  if(kind === "text"){
+    const fromId = normId(m.from || "");
+    const c = contactById(fromId) || (S && S.contact);
+    if(!c) return;
+    chats[c.id] = chats[c.id] || [];
+    chats[c.id].push({mine:false, text:String(m.text||"").slice(0,500), ts:Date.now(), ok:true});
+    chats[c.id] = chats[c.id].slice(-200);
+    if(!openContact || openContact.id !== c.id) unread[c.id] = (unread[c.id]||0) + 1;
+    saveAll(); renderMsgs(); renderChats();
+  }
+  else if(kind === "call-invite"){ onIncomingCall(m); }
+  else if(kind === "call-accept"){
+    callStatus(t("Call accepted, connecting…","Call uth gayi, jud raha hai…"));
+    if(S && S.pc) makeOffer(false);
+  }
+  else if(kind === "call-reject"){
+    callStatus(t("Call rejected.","Call kaat di gayi."));
+    addHistory(S && S.contact ? S.contact.name : "—", S && S.audioOnly ? "audio" : "video", t("rejected","kaat di"));
+    setTimeout(()=>endCallUi(false), 1200);
+  }
+  else if(kind === "call-end"){
+    callStatus(t("Other person ended the call.","Doosray banday ne call khatam kar di."));
+    setTimeout(()=>endCallUi(false), 800);
+  }
+}
+$("btnSend").onclick = sendMsg;
+$("msgIn").addEventListener("keydown", e=>{ if(e.key === "Enter") sendMsg(); });
+function sendMsg(){
+  const text = $("msgIn").value.trim().slice(0,500);
+  if(!text || !openContact) return;
+  const ok = !!(S && S.peerPresent && S.ws && S.ws.readyState === 1);
+  if(ok) wsSend({type:"chat", kind:"text", text, from:myId, name:myName});
+  chats[openContact.id] = chats[openContact.id] || [];
+  chats[openContact.id].push({mine:true, text, ts:Date.now(), ok});
+  chats[openContact.id] = chats[openContact.id].slice(-200);
+  $("msgIn").value = "";
+  saveAll(); renderMsgs(); renderChats(); refreshChatHead();
+}
+// ---------- Call ----------
+function callStatus(s){ $("callStatus").textContent = s; }
+function fmtDur(sec){ const m = Math.floor(sec/60), s = sec%60; return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"); }
+async function prepareCall(audioOnly){
+  S.audioOnly = !!audioOnly; S.inCall = true;
+  if(!S.stream || !S.stream.getTracks().some(x=>x.readyState==="live")){
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:{exact:true}, noiseSuppression:{exact:true}, autoGainControl:{exact:true}},
+      video: audioOnly ? false : {facingMode:S.facing, width:{ideal:720}, height:{ideal:960}, aspectRatio:{ideal:0.75}}
+    });
+  }
+  $("localVideo").srcObject = S.stream;
+  $("localVideo").style.display = audioOnly ? "none" : "";
+  const ice = [{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
+  try{ // TURN abhi set nahi (503 aayega) — set ho jaye to khud lag jayega
+    const tr = await fetch(PROXY + "/turn-credentials");
+    if(tr.ok){ const tj = await tr.json(); (tj.iceServers||[]).forEach(s=>ice.push(s)); }
+  }catch(e){}
+  const sess = S;
+  sess.pc = new RTCPeerConnection({iceServers:ice});
+  sess.stream.getTracks().forEach(x=>sess.pc.addTrack(x, sess.stream));
+  sess.pc.ontrack = e=>{
+    const rv = $("remoteVideo");
+    if(rv.srcObject !== e.streams[0]) rv.srcObject = e.streams[0];
+    rv.muted = false; rv.volume = 1;
+    rv.play().catch(()=>callStatus(t("Tap the big screen to hear voice.","Awaz sunne ke liye bari screen dabao.")));
+    let ra = $("remoteAudio");
+    if(!ra){ ra = document.createElement("audio"); ra.id = "remoteAudio"; ra.autoplay = true; document.body.appendChild(ra); }
+    if(e.track.kind === "audio"){ ra.srcObject = e.streams[0]; ra.muted = false; ra.volume = 1; ra.play().catch(()=>{}); }
+  };
+  sess.pc.onnegotiationneeded = async ()=>{
+    if(!sess.peerPresent || sess.manual) return;
+    try{ sess.makingOffer = true; await sess.pc.setLocalDescription(); wsSend({type:"offer", sdp:sess.pc.localDescription}); }
+    catch(e){} finally{ sess.makingOffer = false; }
+  };
+  sess.pc.onicecandidate = e=>{ if(e.candidate) wsSend({type:"ice", candidate:e.candidate}); };
+  sess.pc.onconnectionstatechange = ()=>{
+    const st = sess.pc.connectionState;
+    if(st === "connected"){
+      callStatus(t("Call connected ✓","Call jud gayi ✓"));
+      if(!sess.startedAt){
+        sess.startedAt = Date.now();
+        sess.timer = setInterval(()=>{ $("callTimer").textContent = fmtDur(Math.floor((Date.now()-sess.startedAt)/1000)); }, 1000);
+      }
+    }
+    else if(st === "disconnected") callStatus(t("Reconnecting…","Dobara jud raha hai…"));
+    else if(st === "failed"){
+      callStatus(t("Connection failed. On strict networks this can happen without a TURN relay. End and try again, or change network.","Connection nahi bani. Sakht network par TURN relay ke baghair aisa ho sakta hai. Khatam karke dobara try karo, ya net badlo."));
+      try{ sess.pc.restartIce(); makeOffer(true); }catch(e){}
+    }
+    else if(st === "closed") callStatus(t("Call ended.","Call khatam ho gayi."));
+  };
+}
+async function makeOffer(restart){
+  if(!S || !S.pc) return;
+  const offer = await S.pc.createOffer(restart ? {iceRestart:true} : {});
+  await S.pc.setLocalDescription(offer);
+  wsSend({type:"offer", sdp:S.pc.localDescription});
+}
+function showCallUi(name, sub, incoming){
+  $("callName").textContent = name;
+  $("callSub").textContent = sub;
+  $("callTimer").textContent = "00:00";
+  $("incomingBar").style.display = incoming ? "flex" : "none";
+  $("callBar").style.display = incoming ? "none" : "flex";
+  $("callView").classList.add("on");
+}
+function sendInvite(audioOnly){
+  wsSend({type:"chat", kind:"call-invite", text: audioOnly ? "audio" : "video", from:myId, name:myName || myId});
+  callStatus(t("Ringing… waiting for the other person to accept.","Ghanti ja rahi hai… doosray banday ke uthane ka intezaar hai."));
+}
+async function startOutgoingCall(audioOnly){
+  if(!openContact || !S) return;
+  showCallUi(openContact.name, openContact.id, false);
+  callStatus(t("Connecting… allow camera/mic.","Jud raha hai… camera/mic ki ijazat do."));
+  try{ await prepareCall(audioOnly); }
+  catch(e){ callStatus(t("Camera/mic permission denied. Allow it in browser settings.","Camera/mic ki ijazat nahi mili. Browser settings mein ijazat do.")); return; }
+  S.polite = false;
+  if(S.peerPresent) sendInvite(audioOnly);
+  else{
+    S.pendingInvite = audioOnly;
+    callStatus(t("Other person has not opened this chat yet. Ask them to open SignBridge Messenger and your chat — the call will ring then. No push notification yet, so they will not know otherwise.","Doosray banday ne abhi ye chat nahi kholi. Usay kaho SignBridge Messenger khol kar tumhari chat kholay — tab ghanti jayegi. Push notification abhi nahi hai, warna usay pata nahi chalega."));
+  }
+}
+function onIncomingCall(m){
+  if(!S || S.inCall) return;
+  const audioOnly = m.text === "audio";
+  S.pendingIncoming = audioOnly;
+  const c = contactById(m.from||"") || S.contact;
+  showCallUi((c && c.name) || m.name || t("Incoming call","Call aa rahi hai"),
+             audioOnly ? t("Audio call","Awaz wali call") : t("Video call","Video call"), true);
+  callStatus(t("Incoming call — Accept or Reject.","Call aa rahi hai — Uthao ya Kaato."));
+}
+$("btnAccept").onclick = async ()=>{
+  if(!S) return;
+  $("incomingBar").style.display = "none"; $("callBar").style.display = "flex";
+  callStatus(t("Connecting… allow camera/mic.","Jud raha hai… camera/mic ki ijazat do."));
+  try{ await prepareCall(!!S.pendingIncoming); }
+  catch(e){ callStatus(t("Camera/mic permission denied.","Camera/mic ki ijazat nahi mili.")); return; }
+  S.polite = true;
+  wsSend({type:"chat", kind:"call-accept", text:"ok", from:myId});
+  callStatus(t("Connecting…","Jud raha hai…"));
+};
+$("btnReject").onclick = ()=>{
+  wsSend({type:"chat", kind:"call-reject", text:"no", from:myId});
+  addHistory(S && S.contact ? S.contact.name : "—", S && S.pendingIncoming ? "audio" : "video", t("missed / rejected by me","missed / main ne kaati"));
+  $("callView").classList.remove("on");
+};
+function endCallUi(notify){
+  if(S){
+    const dur = S.startedAt ? fmtDur(Math.floor((Date.now()-S.startedAt)/1000)) : "";
+    if(S.inCall) addHistory(S.contact ? S.contact.name : t("Room ","Room ") + S.room,
+                            S.audioOnly ? "audio" : "video",
+                            dur ? t("talked ","baat hui ") + dur : t("ended","khatam"));
+    if(notify && S.peerPresent && !S.manual) wsSend({type:"chat", kind:"call-end", text:"bye", from:myId});
+    S.inCall = false; S.pendingInvite = null; S.startedAt = 0;
+    clearInterval(S.timer);
+    if(S.manual){ closeSession(true); }
+    else{
+      try{ S.pc && S.pc.close(); }catch(e){} S.pc = null;
+      if(S.stream){ S.stream.getTracks().forEach(x=>x.stop()); S.stream = null; }
+      $("localVideo").srcObject = null; $("remoteVideo").srcObject = null;
+    }
+  }
+  $("callView").classList.remove("on");
+  refreshChatHead();
+}
+$("btnEndCall").onclick = ()=>endCallUi(true);
+$("btnChatVideo").onclick = ()=>startOutgoingCall(false);
+$("btnChatAudio").onclick = ()=>startOutgoingCall(true);
+$("remoteVideo").onclick = ()=>{
+  const rv = $("remoteVideo"); rv.muted = false; rv.volume = 1; rv.play().catch(()=>{});
+  const ra = $("remoteAudio"); if(ra){ ra.muted = false; ra.volume = 1; ra.play().catch(()=>{}); }
+};
+$("btnMute").onclick = ()=>{
+  if(!S || !S.stream) return;
+  const tr = S.stream.getAudioTracks()[0]; if(!tr) return;
+  tr.enabled = !tr.enabled;
+  $("btnMute").textContent = tr.enabled ? t("🎙 Mute","🎙 Awaz band") : t("🎙 Unmute","🎙 Awaz chalu karo");
+};
+$("btnCamOff").onclick = ()=>{
+  if(!S || !S.stream) return;
+  const tr = S.stream.getVideoTracks()[0];
+  if(!tr){ callStatus(t("Audio-only call, no camera.","Sirf awaz wali call hai, camera nahi.")); return; }
+  tr.enabled = !tr.enabled;
+  $("btnCamOff").textContent = tr.enabled ? t("📷 Camera off","📷 Camera band") : t("📷 Camera on","📷 Camera chalu karo");
+};
+$("btnFlip").onclick = async ()=>{
+  if(!S || !S.stream || !S.stream.getVideoTracks().length){ callStatus(t("Start a video call first.","Pehle video call shuru karo.")); return; }
+  const next = S.facing === "user" ? "environment" : "user";
+  try{
+    let ns;
+    try{ ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}}}); }
+    catch(e1){ ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:next}}); }
+    const nt = ns.getVideoTracks()[0];
+    const sender = S.pc ? S.pc.getSenders().find(s=>s.track && s.track.kind==="video") : null;
+    if(sender) await sender.replaceTrack(nt);
+    S.stream.getVideoTracks().forEach(x=>{ x.stop(); S.stream.removeTrack(x); });
+    S.stream.addTrack(nt); $("localVideo").srcObject = S.stream;
+    S.facing = next;
+    callStatus(next === "environment" ? t("Back camera ✓","Peeche wala camera ✓") : t("Front camera ✓","Aagay wala camera ✓"));
+  }catch(e){ callStatus(t("Could not switch camera on this phone.","Is phone par camera badal nahi saka.")); }
+};
+$("btnSpeaker").onclick = async ()=>{
+  const v = $("remoteVideo");
+  if(v.setSinkId){ try{ await v.setSinkId(""); callStatus(t("Speaker output set ✓","Speaker lag gaya ✓")); }catch(e){ callStatus(t("Speaker switch not allowed here.","Yahan speaker badalna allowed nahi.")); } }
+  else callStatus(t("This browser uses the phone speaker automatically. Use volume buttons.","Ye browser phone speaker khud use karta hai. Volume button use karo."));
+};
+// Manual room call (Calls tab)
+async function startManualCall(code, audioOnly, joiner){
+  openContact = null;
+  connectRoom(code, null, true);
+  S.polite = !!joiner;
+  showCallUi(t("Room ","Room ") + code, audioOnly ? t("Audio call","Awaz wali call") : t("Video call","Video call"), false);
+  callStatus(t("Connecting… allow camera/mic.","Jud raha hai… camera/mic ki ijazat do."));
+  try{ await prepareCall(audioOnly); }
+  catch(e){ callStatus(t("Camera/mic permission denied.","Camera/mic ki ijazat nahi mili.")); return; }
+  if(S.peerPresent && !joiner) makeOffer(false);
+  else if(!S.peerPresent) callStatus(t("Waiting for the other person… share code ","Doosray banday ka intezaar hai… code bhejo: ") + code);
+  else callStatus(t("Connecting…","Jud raha hai…"));
+}
+function randCode(){
+  const buf = new Uint8Array(6); crypto.getRandomValues(buf);
+  return [...buf].map(b=>ID_CHARS[b % ID_CHARS.length]).join("");
+}
+$("btnCreateRoom").onclick = ()=>{
+  let code = $("roomCodeIn").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,8}$/.test(code)){ code = randCode(); $("roomCodeIn").value = code; }
+  startManualCall(code, false, false);
+};
+$("btnAudioRoom").onclick = ()=>{
+  let code = $("roomCodeIn").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,8}$/.test(code)){ code = randCode(); $("roomCodeIn").value = code; }
+  startManualCall(code, true, false);
+};
+$("btnJoinRoom").onclick = ()=>{
+  const code = $("roomCodeIn").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,8}$/.test(code)){ alert(t("Write the room code first.","Pehle room code likho.")); return; }
+  startManualCall(code, false, true);
+};
+</script>
+<script>
+"use strict";
+// ---------- SignBridge AI (maujooda proxy endpoints) ----------
+function cleanText(v){ return typeof v === "string" ? v.trim() : ""; }
+function parseTranslation(j){
+  if(!j || typeof j !== "object") return "";
+  const direct = cleanText(j.text) || cleanText(j.transcript);
+  if(direct) return direct;
+  if(Array.isArray(j.segments)){
+    const joined = j.segments.map(s=>cleanText(s && s.text)).filter(Boolean).join(" ").trim();
+    if(joined) return joined;
+  }
+  if(j.output && typeof j.output === "object"){
+    const out = cleanText(j.output.text) || cleanText(j.output.transcript);
+    if(out) return out;
+  }
+  if(j.result && typeof j.result === "object") return parseTranslation(j.result);
+  return "";
+}
+function parseAvatarUrl(j){
+  if(!j || typeof j !== "object") return "";
+  const cands = [j.output && j.output.url, j.output && j.output.video_url, j.url, j.video_url,
+                 j.result && j.result.url, j.result && j.result.output && j.result.output.url];
+  for(const c of cands) if(typeof c === "string" && /^https:\/\//i.test(c.trim())) return c.trim();
+  return "";
+}
+function jobDone(j){ return !!j && (j.status==="completed" || j.status==="succeeded" || !!cleanText(j.text) || !!parseAvatarUrl(j)); }
+function jobFailed(j){ return !!j && (j.status==="failed" || j.status==="cancelled" || j.status==="canceled" || !!j.error); }
+async function fetchJson(url, options, timeoutMs){
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(()=>ctrl.abort(), timeoutMs || 30000) : null;
+  try{
+    const r = await fetch(url, Object.assign({}, options || {}, ctrl ? {signal:ctrl.signal} : {}));
+    let data = null; try{ data = await r.json(); }catch(e){}
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    if(!data || typeof data !== "object") throw new Error("bad response");
+    return data;
+  }finally{ if(timer) clearTimeout(timer); }
+}
+async function pollJob(id, path, kind, initial){
+  const parse = kind === "avatar" ? parseAvatarUrl : parseTranslation;
+  if(initial && jobFailed(initial)) throw new Error("job failed");
+  if(initial && jobDone(initial)) return parse(initial);
+  if(!id) throw new Error("missing job id");
+  for(let i=0;i<200;i++){
+    await wait(400);
+    const j = await fetchJson(PROXY + path + encodeURIComponent(id), null, 10000);
+    if(jobFailed(j)) throw new Error("job failed");
+    if(jobDone(j)) return parse(j);
+  }
+  throw new Error("timeout");
+}
+function blobToBase64(blob){
+  return new Promise((res,rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>res(String(fr.result).split(",")[1] || "");
+    fr.onerror = rej; fr.readAsDataURL(blob);
+  });
+}
+let aiStream = null, aiBusy = false, aiLastText = "";
+function aiStatus(s){ $("aiStatus").textContent = s; }
+async function ensureAiCam(){
+  if(aiStream && aiStream.getTracks().some(x=>x.readyState==="live")) return aiStream;
+  aiStream = await navigator.mediaDevices.getUserMedia({
+    video:{facingMode:"user", width:{ideal:480,max:640}, height:{ideal:360,max:480}}, audio:false
+  });
+  $("aiCam").srcObject = aiStream;
+  try{ await $("aiCam").play(); }catch(e){}
+  return aiStream;
+}
+$("btnAiRecord").onclick = async ()=>{
+  if(aiBusy) return;
+  aiBusy = true; $("btnAiRecord").disabled = true;
+  try{
+    const stream = await ensureAiCam();
+    aiStatus(t("Sign now… recording 5 seconds","Ishaara karo… 5 second record ho raha hai"));
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+    const rec = new MediaRecorder(new MediaStream(stream.getVideoTracks()), {mimeType:mime, videoBitsPerSecond:400000});
+    const chunks = []; rec.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r=>{ rec.onstop = r; });
+    rec.start(); await wait(5000); rec.stop(); await stopped;
+    const blob = new Blob(chunks, {type:"video/webm"});
+    aiStatus(t("Translating… usually 8–10 seconds","Tarjuma ho raha hai… aam tor par 8–10 second"));
+    const data = await blobToBase64(blob);
+    const run = async model=>{
+      const job = await fetchJson(PROXY + "/sign/translations", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({model, input:{data, mime_type:"video/webm"}})
+      }, 90000);
+      return cleanText(await pollJob(job.id || job.job_id, "/sign/translations/", "text", job));
+    };
+    let text = await run("iris.5.glimpse");
+    if(!text) text = await run("iris.5.glance");
+    if(!text){
+      $("aiResult").textContent = t("Sign not understood. Good light, hands in frame, try again.","Ishaara samajh nahi aaya. Achi roshni, haath frame mein, dobara try karo.");
+      aiLastText = ""; aiStatus("");
+      return;
+    }
+    aiLastText = text;
+    $("aiResult").textContent = text;
+    aiStatus(t("Done ✓ (ASL)","Ho gaya ✓ (ASL)"));
+    speakText(text);
+  }catch(e){
+    aiStatus(t("Translation failed. Check camera permission and internet, then try again.","Tarjuma nahi hua. Camera ijazat aur net check karke dobara try karo."));
+  }finally{ aiBusy = false; $("btnAiRecord").disabled = false; }
+};
+// Awaz: pehle Sign-Speak API ki MP3, browser awaz sirf backup
+let speechAudio = null;
+async function speakText(text){
+  const clean = String(text||"").trim(); if(!clean) return;
+  try{
+    const r = await fetch(PROXY + "/audio/speech", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({input: clean.slice(0,1000)})
+    });
+    if(!r.ok) throw new Error("speech HTTP " + r.status);
+    const blob = await r.blob();
+    if(!blob.size) throw new Error("speech empty");
+    if(!speechAudio){ speechAudio = document.createElement("audio"); document.body.appendChild(speechAudio); }
+    speechAudio.src = URL.createObjectURL(blob);
+    speechAudio.muted = false; speechAudio.volume = 1;
+    await speechAudio.play();
+  }catch(e){
+    if("speechSynthesis" in window){
+      try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(clean)); }catch(e2){}
+    }
+  }
+}
+$("btnAiSpeak").onclick = ()=>speakText(aiLastText);
+$("btnAiTextSpeak").onclick = ()=>speakText($("aiText").value);
+$("btnAiAvatar").onclick = async ()=>{
+  const text = $("aiText").value.trim();
+  if(!text){ aiStatus(t("Type something first.","Pehle kuch likho.")); return; }
+  $("btnAiAvatar").disabled = true;
+  aiStatus(t("Making signing avatar…","Ishaaron wala avatar ban raha hai…"));
+  try{
+    const job = await fetchJson(PROXY + "/sign/generations", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({model:"slg.3.md", input:{text}})
+    });
+    const url = await pollJob(job.id || job.job_id, "/sign/generations/", "avatar", job);
+    if(!url) throw new Error("no avatar url");
+    const v = $("aiAvatar");
+    v.src = url; v.classList.remove("hidden"); v.playbackRate = 0.6;
+    try{ await v.play(); }catch(e){}
+    aiStatus(t("Avatar ready ✓ (ASL)","Avatar tayyar hai ✓ (ASL)"));
+    speakText(text);
+  }catch(e){
+    aiStatus(t("Avatar failed, try again.","Avatar nahi bana, dobara try karo."));
+  }finally{ $("btnAiAvatar").disabled = false; }
+};
+const EMERGENCY = [["Help me","Meri madad karo"],["Call emergency services","Emergency ko call karo"],
+  ["I need assistance","Mujhe madad chahiye"],["I cannot hear you","Main sun nahi sakta"],
+  ["Please type your message","Apna message likh kar bhejein"],["Please speak slowly","Ahista bolein"],
+  ["I need a doctor","Mujhe doctor chahiye"]];
+EMERGENCY.forEach(pair=>{
+  const b = document.createElement("button");
+  b.className = "alt phrase";
+  b.innerHTML = "🚨 " + esc(pair[0]) + "<small>" + esc(pair[1]) + "</small>";
+  b.onclick = ()=>{ $("aiResult").textContent = pair[0]; aiLastText = pair[0]; speakText(pair[0]); };
+  $("emergencyGrid").appendChild(b);
+});
+// ---------- Settings ----------
+$("profileName").value = myName;
+$("btnSaveName").onclick = ()=>{
+  myName = $("profileName").value.trim().slice(0,40);
+  store.set("my-name", myName);
+  alert(t("Name saved ✓","Naam save ho gaya ✓"));
+};
+$("langEn").onclick = ()=>{ lang = "en"; store.set("lang","en"); applyLang(); };
+$("langUr").onclick = ()=>{ lang = "ur"; store.set("lang","ur"); applyLang(); };
+$("btnClearData").onclick = ()=>{
+  if(!confirm(t("Delete your ID, contacts, chats and call history from this phone?","Tumhari ID, contacts, chats aur call history is phone se mita dein?"))) return;
+  ["my-id","my-name","contacts","chats","unread","call-history"].forEach(k=>store.del(k));
+  location.reload();
+};
+// Privacy: lamba dabane se video save band, tab chhupay to remote video dhundla
+document.addEventListener("contextmenu", e=>{ if(e.target.tagName === "VIDEO") e.preventDefault(); });
+document.addEventListener("dragstart", e=>{ if(e.target.tagName === "VIDEO") e.preventDefault(); });
+document.addEventListener("visibilitychange", ()=>{
+  const v = $("remoteVideo");
+  if(v) v.style.filter = document.hidden ? "blur(30px)" : "";
+});
+// ---------- Init ----------
+applyLang();
+makeQr(myId);
+fetch(PROXY + "/health").catch(()=>{});
+</script>
+</body>
+</html>
