@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SignBridge Messenger</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ============ DESIGN SYSTEM (original SignBridge teal/navy) ============ */
+:root{
+  --bg:#0a1622; --bg2:#0e1f30; --surface:#12283d; --surface2:#18334d;
+  --line:rgba(255,255,255,.08); --text:#eef6fb; --muted:#93a9bc;
+  --teal:#14c8b8; --teal2:#0aa79a; --navy:#0b2a45; --accent:#1fd6c4;
+  --bubble-me:linear-gradient(135deg,#0e7c74,#0aa79a); --bubble-peer:#1b3650;
+  --danger:#ff5a5a; --warn:#ffb84d; --ok:#2ee6a8; --radius:18px;
+  --nav-h:64px; --head-h:58px;
+}
+html[data-theme="light"]{
+  --bg:#eef4f8; --bg2:#e2ecf3; --surface:#ffffff; --surface2:#f2f7fa;
+  --line:rgba(10,40,60,.1); --text:#0d2436; --muted:#5d7688;
+  --bubble-peer:#e6eff5; --navy:#d7e6f0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+  height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line);
+  border-radius:12px;padding:11px 13px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--teal)}
+::-webkit-scrollbar{width:0;height:0}
+
+/* ============ HEADER ============ */
+header{height:var(--head-h);flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:linear-gradient(120deg,var(--navy),var(--bg2));border-bottom:1px solid var(--line);z-index:5}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--teal),#0b6e8c);
+  display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+header h1{font-size:18px;font-weight:700;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden}
+header h1 small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.icon-btn:active{background:var(--surface2)}
+
+/* ============ SCREENS ============ */
+main{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:18px;display:none}
+.screen.active{display:block}
+.pad{padding:14px}
+.search{margin:12px 14px 4px;position:relative}
+.search input{border-radius:999px;padding-left:40px}
+.search span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.seg{display:flex;gap:6px;margin:12px 14px 2px;background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:4px}
+.seg button{flex:1;padding:8px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.on{background:linear-gradient(135deg,var(--teal2),#0b7d8c);color:#fff}
+.note{margin:12px 14px;padding:12px 14px;border-radius:var(--radius);background:var(--surface);
+  border:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+.note b{color:var(--text)}
+.blocked-tag{display:inline-block;background:rgba(255,184,77,.16);color:var(--warn);border:1px solid rgba(255,184,77,.4);
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.4px}
+.empty{text-align:center;color:var(--muted);padding:44px 24px;line-height:1.6}
+.empty .big{font-size:46px;display:block;margin-bottom:10px}
+
+/* ============ LIST ROWS ============ */
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;width:100%;text-align:left}
+.row:active{background:var(--surface)}
+.avatar{width:52px;height:52px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  font-weight:700;font-size:19px;color:#fff;position:relative}
+.row .mid{flex:1;min-width:0}
+.row .name{font-weight:650;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row .meta{text-align:right;flex:0 0 auto}
+.row .time{font-size:12px;color:var(--muted)}
+.badge{min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:var(--teal);color:#04231f;
+  font-size:12px;font-weight:800;display:inline-grid;place-items:center;margin-top:4px}
+.row .acts{display:flex;gap:2px;flex:0 0 auto}
+.row .acts button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:var(--surface)}
+.section-t{padding:16px 14px 6px;font-size:12.5px;font-weight:700;letter-spacing:.8px;color:var(--muted);text-transform:uppercase}
+.fab{position:absolute;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;z-index:4;
+  background:linear-gradient(135deg,var(--teal),#0b7d8c);color:#fff;font-size:26px;display:grid;place-items:center;
+  box-shadow:0 8px 22px rgba(0,0,0,.4)}
+
+/* ============ CONVERSATION ============ */
+#screen-conv{display:none;flex-direction:column;padding:0}
+#screen-conv.active{display:flex}
+.conv-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:var(--bg2);border-bottom:1px solid var(--line)}
+.conv-head .avatar{width:42px;height:42px;font-size:16px}
+.conv-head .mid{flex:1;min-width:0}
+.conv-head .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-head .sub{font-size:12px;color:var(--muted)}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:3px;
+  background:radial-gradient(600px 300px at 80% -5%,rgba(20,200,184,.09),transparent),var(--bg)}
+.date-sep{align-self:center;background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;
+  padding:4px 12px;border-radius:999px;margin:12px 0 8px}
+.bubble{max-width:78%;padding:9px 12px 6px;border-radius:18px;font-size:15.5px;line-height:1.45;
+  position:relative;word-wrap:break-word;user-select:none;-webkit-user-select:none}
+.bubble.me{align-self:flex-end;background:var(--bubble-me);color:#fff;border-bottom-right-radius:6px}
+.bubble.peer{align-self:flex-start;background:var(--bubble-peer);border-bottom-left-radius:6px}
+.bubble .quote{border-left:3px solid rgba(255,255,255,.55);padding:3px 8px;margin-bottom:5px;
+  font-size:13px;opacity:.85;background:rgba(0,0,0,.14);border-radius:6px}
+.bubble .foot{display:flex;gap:5px;justify-content:flex-end;align-items:center;font-size:11px;opacity:.8;margin-top:3px}
+.bubble img{max-width:220px;border-radius:12px;display:block}
+.bubble audio{width:210px;height:36px}
+.bubble .react{position:absolute;bottom:-11px;right:8px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;font-size:12.5px;padding:1px 7px}
+.bubble.deleted{opacity:.6;font-style:italic}
+#replyBar{display:none;flex:0 0 auto;align-items:center;gap:8px;padding:8px 14px;background:var(--surface);
+  border-top:1px solid var(--line);font-size:13.5px}
+#replyBar.show{display:flex}
+#replyBar .txt{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer{flex:0 0 auto;display:flex;align-items:flex-end;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  background:var(--bg2);border-top:1px solid var(--line)}
+.composer textarea{flex:1;border-radius:22px;resize:none;max-height:110px;padding:11px 15px}
+.round{width:46px;height:46px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:20px;background:var(--surface)}
+.round.send{background:linear-gradient(135deg,var(--teal),#0b7d8c);color:#fff}
+.round.rec{background:var(--danger);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+#emojiPanel{display:none;flex:0 0 auto;padding:10px;background:var(--surface);border-top:1px solid var(--line);
+  grid-template-columns:repeat(8,1fr);gap:2px}
+#emojiPanel.show{display:grid}
+#emojiPanel button{font-size:25px;padding:6px;border-radius:10px}
+#emojiPanel button:active{background:var(--surface2)}
+
+/* ============ CARDS / SETTINGS ============ */
+.card{margin:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card .row{padding:14px}
+.card .row + .row{border-top:1px solid var(--line)}
+.switch{width:50px;height:29px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);
+  position:relative;flex:0 0 auto;transition:.2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--teal2)}
+.switch.on::after{left:23px}
+.btn{display:block;width:calc(100% - 28px);margin:10px 14px;padding:14px;border-radius:14px;font-weight:700;
+  background:linear-gradient(135deg,var(--teal2),#0b7d8c);color:#fff;text-align:center}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:rgba(255,90,90,.14);color:var(--danger);border:1px solid rgba(255,90,90,.4)}
+.qrbox{display:grid;place-items:center;padding:18px;background:#fff;border-radius:var(--radius);margin:12px auto;width:fit-content}
+.myid{text-align:center;font-size:21px;font-weight:800;letter-spacing:1.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 12px;
+  text-align:center;font-weight:650}
+.tile .big{font-size:30px;display:block;margin-bottom:7px}
+.tile small{display:block;color:var(--muted);font-weight:500;margin-top:4px;font-size:12px;line-height:1.45}
+
+/* ============ CALL SCREEN ============ */
+#callScreen{position:fixed;inset:0;z-index:40;background:#04101c;display:none;flex-direction:column}
+#callScreen.show{display:flex}
+#remoteVideo{flex:1;width:100%;object-fit:cover;background:#0a1d2e;min-height:0}
+#localVideo{position:absolute;top:70px;right:14px;width:104px;aspect-ratio:3/4;object-fit:cover;
+  border-radius:16px;border:2px solid rgba(255,255,255,.35);transform:scaleX(-1);background:#123}
+.call-top{position:absolute;top:0;left:0;right:0;padding:16px;text-align:center;color:#fff;
+  background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.call-top .nm{font-size:22px;font-weight:750}
+.call-top .st{color:#bcd6e6;font-size:14px;margin-top:3px}
+.call-btns{flex:0 0 auto;display:flex;justify-content:center;gap:14px;padding:18px 10px calc(20px + env(safe-area-inset-bottom));
+  background:rgba(4,16,28,.92)}
+.call-btns button{width:58px;height:58px;border-radius:50%;background:#1b3650;color:#fff;font-size:23px;display:grid;place-items:center}
+.call-btns button.off{background:#e8eef3;color:#123}
+.call-btns button.end{background:var(--danger);width:66px;border-radius:999px}
+#incoming{position:fixed;inset:0;z-index:41;background:linear-gradient(160deg,#0b2a45,#04101c);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;padding:24px}
+#incoming.show{display:flex}
+#incoming .avatar{width:104px;height:104px;font-size:40px}
+#incoming .acts{display:flex;gap:44px;margin-top:26px}
+#incoming .acts button{width:72px;height:72px;border-radius:50%;font-size:30px;display:grid;place-items:center;color:#fff}
+#btnAccept{background:#18b26b}#btnReject{background:var(--danger)}
+
+/* ============ MODAL / TOAST / NAV ============ */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(2,10,18,.66);display:none;align-items:flex-end}
+.modal.show{display:flex}
+.sheet{background:var(--bg2);width:100%;max-height:88dvh;overflow-y:auto;border-radius:22px 22px 0 0;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:18px;margin-bottom:12px}
+.sheet .opt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 8px;font-size:16px;text-align:left;border-radius:12px}
+.sheet .opt:active{background:var(--surface)}
+.sheet label{font-size:13px;color:var(--muted);display:block;margin:12px 0 6px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 18px);transform:translateX(-50%) translateY(20px);
+  background:#0d2c42;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:60;opacity:0;
+  pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+nav{flex:0 0 auto;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);display:flex;background:var(--bg2);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11.5px;font-weight:600;color:var(--muted);position:relative}
+nav button .ic{font-size:22px;line-height:1}
+nav button.on{color:var(--teal)}
+nav button .badge{position:absolute;top:6px;right:calc(50% - 24px);margin:0}
+video.ai-cam{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius);background:#000}
+.phrases{display:flex;flex-wrap:wrap;gap:8px;margin:10px 14px}
+.phrases button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:600}
+.result{margin:12px 14px;padding:15px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);font-size:16.5px;line-height:1.55;min-height:56px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🤟</div>
+  <h1 id="headTitle">SignBridge<small>Messenger</small></h1>
+  <button class="icon-btn" id="headSearch" aria-label="Search">🔍</button>
+  <button class="icon-btn" id="headAdd" aria-label="Add contact">➕</button>
+</header>
+
+<main id="main">
+  <!-- ===== CHATS ===== -->
+  <section class="screen active" id="screen-chats">
+    <div class="seg" id="chatSeg">
+      <button data-seg="chats" class="on" data-i18n="chats">Chats</button>
+      <button data-seg="groups" data-i18n="groups">Groups</button>
+      <button data-seg="channels" data-i18n="channels">Channels</button>
+    </div>
+    <div id="segChats">
+      <div class="search"><span>🔍</span><input id="chatSearch" data-i18n-ph="searchChats" placeholder="Search chats"></div>
+      <div id="chatList"></div>
+      <div id="archivedWrap"></div>
+    </div>
+    <div id="segGroups" style="display:none"></div>
+    <div id="segChannels" style="display:none"></div>
+    <button class="fab" id="fabNew" aria-label="New chat">✎</button>
+  </section>
+
+  <!-- ===== CONVERSATION ===== -->
+  <section class="screen" id="screen-conv">
+    <div class="conv-head">
+      <button class="icon-btn" id="convBack">←</button>
+      <div class="avatar" id="convAvatar">?</div>
+      <div class="mid"><div class="name" id="convName">—</div><div class="sub" id="convSub">—</div></div>
+      <button class="icon-btn" id="convAudio">🎧</button>
+      <button class="icon-btn" id="convVideo">📹</button>
+      <button class="icon-btn" id="convMenu">⋯</button>
+    </div>
+    <div id="msgs"></div>
+    <div id="replyBar"><span>↩</span><span class="txt" id="replyTxt"></span><button id="replyCancel">✕</button></div>
+    <div id="emojiPanel"></div>
+    <div class="composer">
+      <button class="round" id="btnEmoji">😊</button>
+      <button class="round" id="btnAttach">📎</button>
+      <textarea id="composerIn" rows="1" data-i18n-ph="message" placeholder="Message"></textarea>
+      <button class="round" id="btnMic">🎤</button>
+      <button class="round send" id="btnSend">➤</button>
+    </div>
+    <input type="file" id="fileIn" accept="image/*" hidden>
+    <input type="file" id="docIn" hidden>
+  </section>
+
+  <!-- ===== CALLS ===== -->
+  <section class="screen" id="screen-calls">
+    <div class="grid2">
+      <button class="tile" id="tileAudio"><span class="big">🎧</span><span data-i18n="audioCall">Audio call</span>
+        <small data-i18n="pickContact">Contact chuno</small></button>
+      <button class="tile" id="tileVideo"><span class="big">📹</span><span data-i18n="videoCall">Video call</span>
+        <small data-i18n="pickContact">Contact chuno</small></button>
+    </div>
+    <button class="btn ghost" id="btnRoomInvite">🔗 <span data-i18n="roomInvite">Room invitation (code se call)</span></button>
+    <div class="seg" id="callSeg">
+      <button data-cseg="all" class="on" data-i18n="all">All</button>
+      <button data-cseg="missed" data-i18n="missed">Missed</button>
+    </div>
+    <div class="section-t" data-i18n="callHistory">Call history</div>
+    <div id="callList"></div>
+    <div class="note" id="callNote"></div>
+  </section>
+
+  <!-- ===== CONTACTS ===== -->
+  <section class="screen" id="screen-contacts">
+    <div class="section-t" data-i18n="myId">Meri SignBridge ID</div>
+    <div class="qrbox" id="myQr"></div>
+    <div class="myid" id="myIdTxt">—</div>
+    <div class="note" id="idNote"></div>
+    <div class="grid2">
+      <button class="tile" id="btnCopyId"><span class="big">📋</span><span data-i18n="copyId">ID copy karo</span></button>
+      <button class="tile" id="btnShareId"><span class="big">↗</span><span data-i18n="shareId">ID share karo</span></button>
+      <button class="tile" id="btnAddContact"><span class="big">➕</span><span data-i18n="addById">ID se add karo</span></button>
+      <button class="tile" id="btnScanQr"><span class="big">📷</span><span data-i18n="scanQr">QR scan karo</span></button>
+    </div>
+    <div class="search"><span>🔍</span><input id="contactSearch" data-i18n-ph="searchContacts" placeholder="Search contacts"></div>
+    <div class="section-t" data-i18n="contacts">Contacts</div>
+    <div id="contactList"></div>
+  </section>
+
+  <!-- ===== SIGNBRIDGE AI ===== -->
+  <section class="screen" id="screen-ai">
+    <div class="note" id="aiNote"></div>
+    <div class="section-t" data-i18n="signToText">Ishaara → Text</div>
+    <div class="pad" style="padding-top:0"><video class="ai-cam" id="aiCam" playsinline muted></video></div>
+    <button class="btn" id="btnSignRec">🎥 <span data-i18n="recordSign">5 second ishaara record karo</span></button>
+    <div class="result" id="aiResult">—</div>
+    <button class="btn ghost" id="btnSpeakResult">🔊 <span data-i18n="speak">Awaz sunao</span></button>
+    <div class="section-t" data-i18n="textToSign">Text → Ishaara (avatar)</div>
+    <div class="pad" style="padding-top:0">
+      <textarea id="aiTextIn" rows="2" data-i18n-ph="typeText" placeholder="Text likho"></textarea>
+      <video id="aiAvatar" playsinline controls style="width:100%;border-radius:18px;margin-top:10px;display:none;background:#000"></video>
+    </div>
+    <button class="btn" id="btnAvatar">🤟 <span data-i18n="showAvatar">Avatar dikhao</span></button>
+    <button class="btn ghost" id="btnSpeakText">🔊 <span data-i18n="speakText">Likha hua sunao</span></button>
+    <div class="section-t" data-i18n="emergency">Emergency jumlay</div>
+    <div class="phrases" id="phrases"></div>
+  </section>
+
+  <!-- ===== SETTINGS ===== -->
+  <section class="screen" id="screen-settings">
+    <div class="section-t" data-i18n="profile">Profile</div>
+    <div class="card">
+      <div class="row"><div class="avatar" id="setAvatar">?</div>
+        <div class="mid"><div class="name" id="setName">—</div><div class="sub" id="setId">—</div></div>
+        <button class="icon-btn" id="btnEditName">✎</button></div>
+    </div>
+    <div class="section-t" data-i18n="language">Zuban / Language</div>
+    <div class="card"><div class="seg" id="langSeg" style="margin:10px">
+      <button data-lang="en">English</button><button data-lang="ur">Roman Urdu</button></div></div>
+    <div class="section-t" data-i18n="appearance">Theme</div>
+    <div class="card"><div class="seg" id="themeSeg" style="margin:10px">
+      <button data-theme="dark">🌙 Dark</button><button data-theme="light">☀️ Light</button></div></div>
+    <div class="section-t" data-i18n="notifications">Notifications</div>
+    <div class="card">
+      <div class="row"><div class="mid"><div class="name" data-i18n="notifToggle">Message notification</div>
+        <div class="sub" data-i18n="notifSub">Sirf jab app background tab mein khuli ho. App band ho to push ke liye backend chahiye.</div></div>
+        <button class="switch" id="swNotif"></button></div>
+    </div>
+    <div class="section-t" data-i18n="privacy">Privacy &amp; security</div>
+    <div class="card">
+      <div class="row"><div class="mid"><div class="name" data-i18n="readReceipts">Read receipt (✓✓)</div>
+        <div class="sub" data-i18n="localOnly">Sirf is phone par asar</div></div>
+        <button class="switch" id="swRead"></button></div>
+      <div class="row"><div class="mid"><div class="name" data-i18n="typingInd">Typing indicator</div>
+        <div class="sub" data-i18n="localOnly">Sirf is phone par asar</div></div>
+        <button class="switch" id="swTyping"></button></div>
+      <div class="row"><div class="mid"><div class="name" data-i18n="e2ee">End-to-end encryption</div>
+        <div class="sub" id="e2eeSub"></div></div><span class="blocked-tag">BLOCKED</span></div>
+      <div class="row"><div class="mid"><div class="name" data-i18n="blockedList">Blocked contacts</div>
+        <div class="sub" id="blockedSub">—</div></div></div>
+    </div>
+    <div class="section-t" data-i18n="account">Account &amp; device</div>
+    <div class="card">
+      <div class="row"><div class="mid"><div class="name" data-i18n="recovery">ID recovery text</div>
+        <div class="sub" data-i18n="recoverySub">Copy karke mehfooz jagah rakho</div></div>
+        <button class="icon-btn" id="btnRecovery">📋</button></div>
+      <div class="row"><div class="mid"><div class="name" data-i18n="restore">ID restore karo</div>
+        <div class="sub" data-i18n="restoreSub">Purani ID wapas lao</div></div>
+        <button class="icon-btn" id="btnRestore">↩</button></div>
+      <div class="row"><div class="mid"><div class="name" data-i18n="multiDevice">Multi-device sync</div>
+        <div class="sub" id="multiSub"></div></div><span class="blocked-tag">BLOCKED</span></div>
+    </div>
+    <button class="btn danger" id="btnWipe" data-i18n="wipe">Is phone ka data mitao</button>
+    <div class="note" id="aboutNote"></div>
+  </section>
+</main>
+
+<nav id="bottomNav">
+  <button data-tab="chats" class="on"><span class="ic">💬</span><span data-i18n="chats">Chats</span></button>
+  <button data-tab="calls"><span class="ic">📞</span><span data-i18n="calls">Calls</span></button>
+  <button data-tab="contacts"><span class="ic">👥</span><span data-i18n="contacts">Contacts</span></button>
+  <button data-tab="ai"><span class="ic">🤟</span><span>SignBridge AI</span></button>
+  <button data-tab="settings"><span class="ic">⚙️</span><span data-i18n="settings">Settings</span></button>
+</nav>
+
+<!-- ===== CALL UI ===== -->
+<div id="callScreen">
+  <video id="remoteVideo" playsinline autoplay></video>
+  <video id="localVideo" playsinline autoplay muted></video>
+  <div class="call-top"><div class="nm" id="callName">—</div><div class="st" id="callStatus">—</div></div>
+  <div class="call-btns">
+    <button id="btnMute" aria-label="Mute">🎤</button>
+    <button id="btnCamToggle" aria-label="Camera">📹</button>
+    <button id="btnFlip" aria-label="Flip camera">🔄</button>
+    <button id="btnSpeaker" aria-label="Speaker">🔊</button>
+    <button id="btnEndCall" class="end" aria-label="End call">📞</button>
+  </div>
+</div>
+<div id="incoming">
+  <div class="avatar" id="incAvatar">?</div>
+  <div style="font-size:24px;font-weight:750" id="incName">—</div>
+  <div style="color:#bcd6e6" id="incSub">—</div>
+  <div class="acts">
+    <button id="btnReject" aria-label="Reject">📞</button>
+    <button id="btnAccept" aria-label="Accept">📞</button>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   SignBridge Messenger v2 — clean rebuild, single file.
+   Architecture (client): CONFIG → I18N → STORE → IDENTITY → CONTACTS
+   → RELAY (signaling) → CHAT → CALL (WebRTC) → AI → UI.
+   Backend design: see ARCHITECTURE.md. Features needing a real backend
+   are labelled BLOCKED in UI — never faked.
+   ===================================================================== */
+
+/* ---------- CONFIG ---------- */
+const CFG = {
+  proxy: "https://signbridge-proxy.pone0473.workers.dev",
+  signal: "wss://signbridge-proxy.pone0473.workers.dev/signal/",
+  relayCap: 65536,               // server drops WS messages above this
+  ice: [{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}],
+  // TURN: not configured — Cloudflare activation demands card/PayPal,
+  // user has no card. /turn-credentials returns 503 honestly. No fake creds.
+  version: "v2.0"
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- I18N (English / Roman Urdu) ---------- */
+const STR = {
+  chats:["Chats","Chats"], calls:["Calls","Calls"], contacts:["Contacts","Contacts"],
+  settings:["Settings","Settings"], groups:["Groups","Groups"], channels:["Channels","Channels"],
+  searchChats:["Search chats","Chat dhundo"], searchContacts:["Search contacts","Contact dhundo"],
+  message:["Message","Message likho"], audioCall:["Audio call","Audio call"], videoCall:["Video call","Video call"],
+  pickContact:["Pick a contact","Contact chuno"], roomInvite:["Room invitation (call by code)","Room invitation (code se call)"],
+  all:["All","Sab"], missed:["Missed","Missed"], callHistory:["Call history","Call history"],
+  myId:["My SignBridge ID","Meri SignBridge ID"], copyId:["Copy ID","ID copy karo"], shareId:["Share ID","ID share karo"],
+  addById:["Add by ID","ID se add karo"], scanQr:["Scan QR","QR scan karo"],
+  signToText:["Sign → Text","Ishaara → Text"], recordSign:["Record 5s sign","5 second ishaara record karo"],
+  speak:["Speak aloud","Awaz sunao"], textToSign:["Text → Sign (avatar)","Text → Ishaara (avatar)"],
+  typeText:["Type text","Text likho"], showAvatar:["Show avatar","Avatar dikhao"], speakText:["Speak typed text","Likha hua sunao"],
+  emergency:["Emergency phrases","Emergency jumlay"], profile:["Profile","Profile"], language:["Language","Zuban / Language"],
+  appearance:["Theme","Theme"], notifications:["Notifications","Notifications"],
+  notifToggle:["Message notifications","Message notification"],
+  notifSub:["Only while app is open in a background tab. Push when closed needs a backend.",
+            "Sirf jab app background tab mein khuli ho. App band ho to push ke liye backend chahiye."],
+  privacy:["Privacy & security","Privacy & security"], readReceipts:["Read receipts (✓✓)","Read receipt (✓✓)"],
+  typingInd:["Typing indicator","Typing indicator"], localOnly:["Affects this phone only","Sirf is phone par asar"],
+  e2ee:["End-to-end encryption","End-to-end encryption"], blockedList:["Blocked contacts","Blocked contacts"],
+  account:["Account & device","Account & device"], recovery:["ID recovery text","ID recovery text"],
+  recoverySub:["Copy and keep somewhere safe","Copy karke mehfooz jagah rakho"],
+  restore:["Restore ID","ID restore karo"], restoreSub:["Bring back an old ID","Purani ID wapas lao"],
+  multiDevice:["Multi-device sync","Multi-device sync"], wipe:["Delete data on this phone","Is phone ka data mitao"]
+};
+let lang = "ur";
+const t = k => (STR[k] ? STR[k][lang==="ur"?1:0] : k);
+function applyI18n(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>el.placeholder=t(el.dataset.i18nPh));
+}
+
+/* ---------- STORE (local only — no server storage exists yet) ---------- */
+const Store = {
+  get(k,d){ try{ const v=localStorage.getItem("sbm2."+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem("sbm2."+k,JSON.stringify(v)); }catch(e){} }
+};
+const S = {
+  profile: Store.get("profile",{name:""}),
+  contacts: Store.get("contacts",[]),          // [{id,name,blocked}]
+  chats: Store.get("chats",{}),                // {contactId:[msg]}
+  calls: Store.get("calls",[]),                // [{id,contactId,name,dir,media,ts,dur,missed}]
+  settings: Store.get("settings",{lang:"ur",theme:"dark",notif:false,read:true,typing:true}),
+  pinned: Store.get("pinned",[]), muted: Store.get("muted",[]), archived: Store.get("archived",[]),
+  unread: Store.get("unread",{})
+};
+const save = (...keys)=>keys.forEach(k=>Store.set(k,S[k]));
+
+/* ---------- IDENTITY (stable ID, two local copies + recovery) ---------- */
+const Identity = {
+  id: null,
+  load(){
+    let id = Store.get("id",null) || Store.get("idBackup",null);
+    if(!id || !/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)){
+      const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const p=()=>Array.from({length:4},()=>c[Math.floor(Math.random()*c.length)]).join("");
+      id = "SB-"+p()+"-"+p();
+    }
+    this.id = id; Store.set("id",id); Store.set("idBackup",id);   // verify-write both copies
+    return id;
+  },
+  restore(raw){
+    const m = String(raw||"").toUpperCase().match(/SB-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+    if(!m) return false;
+    this.id = m[0]; Store.set("id",m[0]); Store.set("idBackup",m[0]); return true;
+  }
+};
+
+/* ---------- HELPERS ---------- */
+const AV_COLORS=["#0aa79a","#0b7d8c","#2563eb","#7c3aed","#db2777","#ea580c","#16a34a","#b45309"];
+const avColor = s => AV_COLORS[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%AV_COLORS.length];
+const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+const contactById = id => S.contacts.find(c=>c.id===id);
+const fmtTime = ts => new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+const fmtDay = ts => { const d=new Date(ts), n=new Date();
+  if(d.toDateString()===n.toDateString()) return lang==="ur"?"Aaj":"Today";
+  const y=new Date(n-864e5); if(d.toDateString()===y.toDateString()) return lang==="ur"?"Kal":"Yesterday";
+  return d.toLocaleDateString([], {day:"numeric",month:"short",year:"numeric"}); };
+let toastTimer;
+function toast(msg){ const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3200); }
+const blockedMsg = what => toast("⛔ "+what+(lang==="ur"?" — backend chahiye, abhi nahi chalta":" — needs backend, not available yet"));
+function roomCodeFor(a,b){ // deterministic pair room, same on both phones
+  const s=[a,b].sort().join("|"); let h=5381;
+  for(const ch of s) h=((h*33)^ch.charCodeAt(0))>>>0;
+  return "SB"+h.toString(36).toUpperCase().padStart(6,"0").slice(0,6);
+}
+
+/* ---------- MODAL SHEET ---------- */
+function sheet(html){ $("sheet").innerHTML=html; $("modal").classList.add("show"); }
+function closeSheet(){ $("modal").classList.remove("show"); }
+$("modal").addEventListener("click",e=>{ if(e.target===$("modal")) closeSheet(); });
+
+/* ---------- NAVIGATION ---------- */
+let curTab="chats", curContact=null;
+function showTab(tab){
+  curTab=tab;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("screen-"+tab).classList.add("active");
+  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  const titles={chats:["SignBridge","Messenger"],calls:[t("calls"),"SignBridge"],
+    contacts:[t("contacts"),"SignBridge"],ai:["SignBridge AI",lang==="ur"?"Ishaara tarjuma":"Sign translation"],
+    settings:[t("settings"),"SignBridge"]};
+  const [a,b]=titles[tab]||titles.chats;
+  $("headTitle").innerHTML=esc(a)+"<small>"+esc(b)+"</small>";
+  if(tab==="chats") renderChats(); if(tab==="calls") renderCalls();
+  if(tab==="contacts") renderContacts(); if(tab==="settings") renderSettings();
+}
+document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$("headAdd").onclick=()=>addContactSheet();
+$("headSearch").onclick=()=>{ showTab("chats"); setTimeout(()=>$("chatSearch").focus(),60); };
+$("fabNew").onclick=()=>pickContact(c=>openChat(c.id), lang==="ur"?"Nayi chat":"New chat");
+
+/* ---------- CHATS LIST ---------- */
+document.querySelectorAll("#chatSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#chatSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  ["chats","groups","channels"].forEach(k=>$("seg"+k[0].toUpperCase()+k.slice(1)).style.display=k===b.dataset.seg?"":"none");
+  if(b.dataset.seg!=="chats") renderBlockedSeg(b.dataset.seg);
+});
+function renderBlockedSeg(kind){
+  const el=$(kind==="groups"?"segGroups":"segChannels");
+  el.innerHTML=`<div class="empty"><span class="big">${kind==="groups"?"👨‍👩‍👧":"📣"}</span>
+    <b>${kind==="groups"?t("groups"):t("channels")}</b><br>
+    <span class="blocked-tag">BLOCKED — BACKEND CHAHIYE</span><br><br>
+    ${lang==="ur"
+      ? "Groups/channels ke liye server par account, database aur message storage chahiye. Abhi sirf 1-1 chat asal chalti hai. Design ARCHITECTURE.md mein tayyar hai."
+      : "Groups/channels need server accounts, a database and message storage. Only 1-1 chat genuinely works today. Design is ready in ARCHITECTURE.md."}
+    </div>
+    <button class="btn ghost" onclick="blockedMsg('${kind==="groups"?"Group banana":"Channel banana"}')">
+    ${kind==="groups"?(lang==="ur"?"Group banao":"Create group"):(lang==="ur"?"Channel banao":"Create channel")}</button>`;
+}
+function lastMsg(cid){ const a=S.chats[cid]||[]; return a[a.length-1]; }
+function msgPreview(m){
+  if(!m) return lang==="ur"?"Abhi koi message nahi":"No messages yet";
+  if(m.deleted) return "🚫 "+(lang==="ur"?"Message mitaya gaya":"Message deleted");
+  if(m.kind==="voice") return "🎤 "+(lang==="ur"?"Awaz wala message":"Voice message");
+  if(m.kind==="photo") return "🖼 "+(lang==="ur"?"Photo":"Photo");
+  return (m.from==="me"?(lang==="ur"?"Tum: ":"You: "):"")+String(m.text||"").slice(0,60);
+}
+function chatRow(c){
+  const m=lastMsg(c.id), un=S.unread[c.id]||0;
+  const pin=S.pinned.includes(c.id)?"📌 ":"", mute=S.muted.includes(c.id)?"🔇 ":"";
+  return `<div class="row" data-open="${c.id}">
+    <div class="avatar" style="background:${avColor(c.id)}">${esc(initials(c.name))}</div>
+    <div class="mid"><div class="name">${pin}${esc(c.name)}</div>
+    <div class="sub">${mute}${esc(msgPreview(m))}</div></div>
+    <div class="meta"><div class="time">${m?fmtTime(m.ts):""}</div>
+    ${un?`<span class="badge">${un}</span>`:""}</div>
+    <div class="acts">
+      <button data-call="audio" data-cid="${c.id}" aria-label="Audio call">🎧</button>
+      <button data-call="video" data-cid="${c.id}" aria-label="Video call">📹</button>
+    </div></div>`;
+}
+function renderChats(){
+  const q=($("chatSearch").value||"").toLowerCase();
+  let list=S.contacts.filter(c=>!S.archived.includes(c.id))
+    .filter(c=>c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q));
+  list.sort((a,b)=> (S.pinned.includes(b.id)-S.pinned.includes(a.id)) ||
+    ((lastMsg(b.id)?.ts||0)-(lastMsg(a.id)?.ts||0)));
+  $("chatList").innerHTML = list.length ? list.map(chatRow).join("")
+    : `<div class="empty"><span class="big">💬</span>${lang==="ur"
+        ? "Abhi koi chat nahi.<br>Contacts mein ID se dost add karo, phir chat shuru karo."
+        : "No chats yet.<br>Add a friend by ID in Contacts, then start chatting."}</div>`;
+  const arch=S.contacts.filter(c=>S.archived.includes(c.id));
+  $("archivedWrap").innerHTML = arch.length
+    ? `<div class="section-t">${lang==="ur"?"Archive":"Archived"} (${arch.length})</div>`+arch.map(chatRow).join("") : "";
+  const total=Object.values(S.unread).reduce((a,b)=>a+b,0);
+  document.querySelector('#bottomNav [data-tab="chats"]').innerHTML =
+    `<span class="ic">💬</span><span>${t("chats")}</span>`+(total?`<span class="badge">${total}</span>`:"");
+  bindRows($("screen-chats"));
+}
+$("chatSearch").addEventListener("input",renderChats);
+function bindRows(scope){
+  scope.querySelectorAll("[data-open]").forEach(r=>r.onclick=e=>{
+    if(e.target.closest("[data-call]")) return; openChat(r.dataset.open); });
+  scope.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{
+    e.stopPropagation(); Call.start(b.dataset.cid,b.dataset.call); });
+}
+
+/* ---------- CONTACTS ---------- */
+function renderContacts(){
+  $("myIdTxt").textContent=Identity.id;
+  $("idNote").innerHTML = lang==="ur"
+    ? "Ye ID <b>is phone par save</b> hai — refresh karo ya app dobara kholo, yehi rahegi. Browser data clear karne se ID kho sakti hai, is liye recovery text Settings se copy karke mehfooz rakho. Server account abhi nahi hai <span class='blocked-tag'>BLOCKED</span>"
+    : "This ID is <b>saved on this phone</b> — refresh or reopen, it stays the same. Clearing browser data can lose it, so copy the recovery text from Settings. Server accounts don't exist yet <span class='blocked-tag'>BLOCKED</span>";
+  const qr=$("myQr"); qr.innerHTML="";
+  if(window.QRCode) new QRCode(qr,{text:Identity.id,width:168,height:168});
+  else qr.innerHTML="<b style='color:#123'>"+esc(Identity.id)+"</b>";
+  const q=($("contactSearch").value||"").toLowerCase();
+  const list=S.contacts.filter(c=>c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q));
+  $("contactList").innerHTML = list.length ? list.map(c=>`
+    <div class="row" data-profile="${c.id}">
+      <div class="avatar" style="background:${avColor(c.id)}">${esc(initials(c.name))}</div>
+      <div class="mid"><div class="name">${esc(c.name)}${c.blocked?" 🚫":""}</div>
+      <div class="sub">${esc(c.id)}</div></div>
+      <div class="acts">
+        <button data-open="${c.id}" aria-label="Chat">💬</button>
+        <button data-call="audio" data-cid="${c.id}" aria-label="Audio call">🎧</button>
+        <button data-call="video" data-cid="${c.id}" aria-label="Video call">📹</button>
+      </div></div>`).join("")
+    : `<div class="empty"><span class="big">👥</span>${lang==="ur"?"Abhi koi contact nahi":"No contacts yet"}</div>`;
+  bindRows($("screen-contacts"));
+  $("contactList").querySelectorAll("[data-profile]").forEach(r=>r.onclick=e=>{
+    if(e.target.closest("button")) return; contactProfile(r.dataset.profile); });
+}
+$("contactSearch").addEventListener("input",renderContacts);
+$("btnCopyId").onclick=async()=>{ try{ await navigator.clipboard.writeText(Identity.id);
+  toast(lang==="ur"?"ID copy ho gayi ✓":"ID copied ✓"); }catch(e){ toast(Identity.id); } };
+$("btnShareId").onclick=async()=>{
+  const txt=(lang==="ur"?"Meri SignBridge ID: ":"My SignBridge ID: ")+Identity.id;
+  if(navigator.share){ try{ await navigator.share({text:txt}); }catch(e){} }
+  else { try{ await navigator.clipboard.writeText(txt); toast(lang==="ur"?"Copy ho gaya ✓":"Copied ✓"); }catch(e){ toast(txt); } }
+};
+function addContact(idRaw,nameRaw){
+  const m=String(idRaw||"").toUpperCase().match(/SB-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  if(!m){ toast(lang==="ur"?"ID theek nahi — SB-XXXX-XXXX jaisi honi chahiye":"Invalid ID format"); return false; }
+  if(m[0]===Identity.id){ toast(lang==="ur"?"Ye tumhari apni ID hai":"That is your own ID"); return false; }
+  if(contactById(m[0])){ toast(lang==="ur"?"Ye contact pehle se hai":"Contact already exists"); return false; }
+  S.contacts.push({id:m[0],name:String(nameRaw||"").trim()||m[0],blocked:false});
+  save("contacts"); renderContacts(); renderChats();
+  toast(lang==="ur"?"Contact add ho gaya ✓":"Contact added ✓"); return true;
+}
+function addContactSheet(){
+  sheet(`<h2>${t("addById")}</h2>
+    <label>${lang==="ur"?"Dost ki SignBridge ID":"Friend's SignBridge ID"}</label>
+    <input id="acId" placeholder="SB-XXXX-XXXX" autocapitalize="characters">
+    <label>${lang==="ur"?"Naam (apni marzi)":"Name (your choice)"}</label>
+    <input id="acName" placeholder="${lang==="ur"?"Naam likho":"Type a name"}">
+    <button class="btn" style="width:100%;margin:16px 0 0" id="acSave">${lang==="ur"?"Add karo":"Add"}</button>
+    <button class="btn ghost" style="width:100%;margin:10px 0 0" id="acScan">📷 ${t("scanQr")}</button>`);
+  $("acSave").onclick=()=>{ if(addContact($("acId").value,$("acName").value)) closeSheet(); };
+  $("acScan").onclick=()=>scanQr();
+}
+$("btnAddContact").onclick=addContactSheet;
+$("btnScanQr").onclick=()=>scanQr();
+async function scanQr(){
+  if(!("BarcodeDetector" in window)){
+    sheet(`<h2>${t("scanQr")}</h2><div class="note" style="margin:0">
+      ${lang==="ur"?"Is browser mein QR scanner nahi hai. ID haath se likh kar add karo — woh asal chalta hai."
+                   :"This browser has no QR scanner. Add by typing the ID — that genuinely works."}</div>
+      <button class="btn" style="width:100%;margin:14px 0 0" onclick="addContactSheet()">${t("addById")}</button>`);
+    return;
+  }
+  sheet(`<h2>${t("scanQr")}</h2><video id="scanVid" playsinline style="width:100%;border-radius:16px;background:#000"></video>
+    <button class="btn ghost" style="width:100%;margin:12px 0 0" id="scanCancel">${lang==="ur"?"Band karo":"Cancel"}</button>`);
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    const v=$("scanVid"); v.srcObject=stream; await v.play();
+    const det=new BarcodeDetector({formats:["qr_code"]});
+    const tick=async()=>{
+      if(!$("scanVid")){ stream.getTracks().forEach(x=>x.stop()); return; }
+      try{ const codes=await det.detect(v);
+        if(codes.length){ stream.getTracks().forEach(x=>x.stop());
+          if(addContact(codes[0].rawValue,"")){ closeSheet(); showTab("contacts"); } return; }
+      }catch(e){}
+      requestAnimationFrame(tick);
+    }; tick();
+    $("scanCancel").onclick=()=>{ stream.getTracks().forEach(x=>x.stop()); closeSheet(); };
+  }catch(e){ toast(lang==="ur"?"Camera nahi khula — permission check karo":"Camera failed — check permission"); closeSheet(); }
+}
+function contactProfile(cid){
+  const c=contactById(cid); if(!c) return;
+  sheet(`<div style="text-align:center;padding:6px 0 4px">
+    <div class="avatar" style="background:${avColor(c.id)};width:84px;height:84px;font-size:32px;margin:0 auto">${esc(initials(c.name))}</div>
+    <h2 style="margin:12px 0 2px">${esc(c.name)}</h2>
+    <div style="color:var(--muted)">${esc(c.id)}</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:6px">${lang==="ur"
+      ?"Online/last-seen server ke baghair maloom nahi hota — is liye nahi dikhaya."
+      :"Online/last-seen needs a server — not shown rather than faked."}</div></div>
+    <div class="grid2" style="margin:14px 0 0">
+      <button class="tile" id="pfChat"><span class="big">💬</span>${lang==="ur"?"Message":"Message"}</button>
+      <button class="tile" id="pfAudio"><span class="big">🎧</span>${t("audioCall")}</button>
+      <button class="tile" id="pfVideo"><span class="big">📹</span>${t("videoCall")}</button>
+      <button class="tile" id="pfRename"><span class="big">✎</span>${lang==="ur"?"Naam badlo":"Rename"}</button>
+    </div>
+    <button class="btn ${c.blocked?"ghost":"danger"}" style="width:100%;margin:14px 0 0" id="pfBlock">
+      ${c.blocked?(lang==="ur"?"Unblock karo":"Unblock"):(lang==="ur"?"Block karo (sirf is phone par)":"Block (this phone only)")}</button>
+    <button class="btn danger" style="width:100%;margin:10px 0 0" id="pfDelete">
+      ${lang==="ur"?"Contact delete karo":"Delete contact"}</button>`);
+  $("pfChat").onclick=()=>{ closeSheet(); openChat(cid); };
+  $("pfAudio").onclick=()=>{ closeSheet(); Call.start(cid,"audio"); };
+  $("pfVideo").onclick=()=>{ closeSheet(); Call.start(cid,"video"); };
+  $("pfRename").onclick=()=>{
+    sheet(`<h2>${lang==="ur"?"Naam badlo":"Rename"}</h2>
+      <input id="rnIn" value="${esc(c.name)}">
+      <button class="btn" style="width:100%;margin:14px 0 0" id="rnSave">${lang==="ur"?"Save karo":"Save"}</button>`);
+    $("rnSave").onclick=()=>{ c.name=$("rnIn").value.trim()||c.name; save("contacts");
+      closeSheet(); renderContacts(); renderChats(); };
+  };
+  $("pfBlock").onclick=()=>{ c.blocked=!c.blocked; save("contacts"); closeSheet(); renderContacts();
+    toast(c.blocked?(lang==="ur"?"Block ho gaya (sirf is phone par)":"Blocked (this phone only)")
+                   :(lang==="ur"?"Unblock ho gaya":"Unblocked")); };
+  $("pfDelete").onclick=()=>{
+    S.contacts=S.contacts.filter(x=>x.id!==cid); delete S.chats[cid];
+    save("contacts","chats"); closeSheet(); renderContacts(); renderChats();
+    toast(lang==="ur"?"Contact delete ho gaya":"Contact deleted"); };
+}
+function pickContact(cb,title){
+  if(!S.contacts.length){ toast(lang==="ur"?"Pehle contact add karo":"Add a contact first"); showTab("contacts"); return; }
+  sheet(`<h2>${esc(title)}</h2>`+S.contacts.map(c=>`
+    <button class="opt" data-pick="${c.id}">
+      <span class="avatar" style="background:${avColor(c.id)};width:44px;height:44px;font-size:16px">${esc(initials(c.name))}</span>
+      <span><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.id)}</small></span></button>`).join(""));
+  $("sheet").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
+    closeSheet(); cb(contactById(b.dataset.pick)); });
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- RELAY (existing signaling server: 2 peers, no storage) ----------
+   Honest limits: message reaches peer only while both have the app open
+   on that chat/call. Offline delivery needs backend storage (BLOCKED). */
+const Relay = {
+  ws:null, contactId:null, queue:[], peerHere:false,
+  connect(cid){
+    if(this.ws && this.contactId===cid && this.ws.readyState<=1) return;
+    this.disconnect();
+    this.contactId=cid; this.peerHere=false;
+    const code=roomCodeFor(Identity.id,cid);
+    const ws=new WebSocket(CFG.signal+code); this.ws=ws;
+    ws.onopen=()=>{ const q=this.queue; this.queue=[];
+      q.forEach(o=>{ try{ws.send(JSON.stringify(o));}catch(e){} }); updateConvSub(); };
+    ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;} onRelay(m,cid); };
+    ws.onclose=()=>{ if(this.ws===ws){ this.peerHere=false; updateConvSub(); } };
+  },
+  disconnect(){ try{this.ws&&this.ws.close();}catch(e){} this.ws=null; this.contactId=null; this.peerHere=false; },
+  send(obj){
+    const s=JSON.stringify(obj);
+    if(s.length>CFG.relayCap) return false;               // server would drop it
+    if(this.ws && this.ws.readyState===1){ this.ws.send(s); return true; }
+    this.queue.push(obj); return true;
+  },
+  chat(kind,data){ return this.send({type:"chat",kind,...data}); }
+};
+function onRelay(m,cid){
+  if(m.type==="peer-joined"){ Relay.peerHere=true; updateConvSub();
+    if(Call.pendingOffer) Call.makeOffer(); return; }
+  if(m.type==="peer-left"){ Relay.peerHere=false; updateConvSub();
+    if(Call.active) Call.onPeerLeft(); return; }
+  if(m.type==="offer") return Call.onOffer(m,cid);
+  if(m.type==="answer") return Call.onAnswer(m);
+  if(m.type==="ice") return Call.onIce(m);
+  if(m.type!=="chat") return;
+  const c=contactById(cid);
+  if(c && c.blocked) return;                              // local block
+  switch(m.kind){
+    case "text": case "voice": case "photo": {
+      const msg={id:m.mid||uid(),from:"peer",kind:m.kind,text:m.text||"",data:m.data||null,
+        ts:m.ts||Date.now(),replyTo:m.replyTo||null,status:"read",reactions:{}};
+      pushMsg(cid,msg);
+      if(S.settings.read) Relay.chat("read",{mid:msg.id});
+      notify(c,msgPreview(msg));
+      break; }
+    case "edit": { const x=findMsg(cid,m.mid); if(x){x.text=m.text;x.edited=true;save("chats");renderMsgs();} break; }
+    case "delete": { const x=findMsg(cid,m.mid); if(x){x.deleted=true;x.text="";x.data=null;save("chats");renderMsgs();} break; }
+    case "reaction": { const x=findMsg(cid,m.mid); if(x){x.reactions=x.reactions||{};
+      x.reactions[m.emoji]=(x.reactions[m.emoji]||0)+1; save("chats"); renderMsgs();} break; }
+    case "read": { const x=findMsg(cid,m.mid); if(x){x.status="read";save("chats");renderMsgs();} break; }
+    case "typing": if(curContact===cid) $("convSub").textContent=lang==="ur"?"likh raha hai…":"typing…"; break;
+    case "call-invite": Call.onInvite(cid,m.media); break;
+    case "call-accept": Call.onAccept(); break;
+    case "call-reject": Call.onReject(); break;
+    case "call-end": Call.onRemoteEnd(); break;
+  }
+}
+function notify(c,body){
+  if(!S.settings.notif || !("Notification" in window) || Notification.permission!=="granted") return;
+  if(document.visibilityState==="visible" && curContact===c.id) return;
+  try{ new Notification(c.name,{body}); }catch(e){}
+}
+
+/* ---------- CHAT ---------- */
+function findMsg(cid,mid){ return (S.chats[cid]||[]).find(x=>x.id===mid); }
+function pushMsg(cid,msg){
+  S.chats[cid]=S.chats[cid]||[]; S.chats[cid].push(msg); save("chats");
+  if(curContact===cid) renderMsgs();
+  else { S.unread[cid]=(S.unread[cid]||0)+1; save("unread"); }
+  renderChats();
+}
+function openChat(cid){
+  curContact=cid; S.unread[cid]=0; save("unread");
+  const c=contactById(cid); if(!c) return;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("screen-conv").classList.add("active");
+  $("bottomNav").style.display="none";
+  $("convName").textContent=c.name;
+  const av=$("convAvatar"); av.textContent=initials(c.name); av.style.background=avColor(c.id);
+  Relay.connect(cid); updateConvSub(); renderMsgs();
+}
+function closeChat(){
+  curContact=null; $("bottomNav").style.display="";
+  if(!Call.active) Relay.disconnect();
+  showTab("chats");
+}
+$("convBack").onclick=closeChat;
+function updateConvSub(){
+  if(!curContact) return;
+  const c=contactById(curContact);
+  $("convSub").textContent = Relay.peerHere
+    ? (lang==="ur"?"● Doosra banda online hai (chat khuli hai)":"● Peer is here (chat open)")
+    : (lang==="ur"?"○ Doosra banda abhi chat mein nahi — message tab jayega jab woh khole"
+                  :"○ Peer not in chat — message sends when they open it");
+  if(c && c.blocked) $("convSub").textContent=lang==="ur"?"🚫 Blocked (is phone par)":"🚫 Blocked (this phone)";
+}
+$("convAudio").onclick=()=>Call.start(curContact,"audio");
+$("convVideo").onclick=()=>Call.start(curContact,"video");
+$("convMenu").onclick=()=>{
+  const cid=curContact, c=contactById(cid);
+  const opt=(ic,label,fn)=>`<button class="opt" data-m="${fn}">${ic} ${label}</button>`;
+  sheet(`<h2>${esc(c.name)}</h2>
+    ${opt("👤",lang==="ur"?"Profile dekho":"View profile","profile")}
+    ${opt("📌",S.pinned.includes(cid)?(lang==="ur"?"Pin hatao":"Unpin"):(lang==="ur"?"Pin karo":"Pin"),"pin")}
+    ${opt("🔇",S.muted.includes(cid)?(lang==="ur"?"Mute hatao":"Unmute"):(lang==="ur"?"Mute karo":"Mute"),"mute")}
+    ${opt("🗄",S.archived.includes(cid)?(lang==="ur"?"Archive se nikalo":"Unarchive"):(lang==="ur"?"Archive karo":"Archive"),"archive")}
+    ${opt("🔍",lang==="ur"?"Chat mein dhundo":"Search in chat","search")}
+    ${opt("🗑",lang==="ur"?"Chat saaf karo (sirf is phone par)":"Clear chat (this phone only)","clear")}`);
+  $("sheet").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.m; closeSheet();
+    const toggle=(arr)=>{ const i=arr.indexOf(cid); i>=0?arr.splice(i,1):arr.push(cid); };
+    if(a==="profile") contactProfile(cid);
+    if(a==="pin"){ toggle(S.pinned); save("pinned"); toast("📌 ✓"); }
+    if(a==="mute"){ toggle(S.muted); save("muted"); toast("🔇 ✓"); }
+    if(a==="archive"){ toggle(S.archived); save("archived"); closeChat(); }
+    if(a==="clear"){ S.chats[cid]=[]; save("chats"); renderMsgs(); }
+    if(a==="search"){
+      sheet(`<h2>${lang==="ur"?"Chat mein dhundo":"Search in chat"}</h2>
+        <input id="csIn" placeholder="${lang==="ur"?"Lafz likho":"Type a word"}">
+        <div id="csOut" style="margin-top:12px"></div>`);
+      $("csIn").addEventListener("input",()=>{
+        const q=$("csIn").value.toLowerCase();
+        const hits=(S.chats[cid]||[]).filter(x=>x.kind==="text"&&(x.text||"").toLowerCase().includes(q)&&q);
+        $("csOut").innerHTML=hits.length?hits.map(x=>
+          `<div class="row"><div class="mid"><div class="name" style="font-size:14.5px">${esc(x.text)}</div>
+           <div class="sub">${fmtDay(x.ts)} ${fmtTime(x.ts)}</div></div></div>`).join("")
+          :`<div class="empty">${lang==="ur"?"Kuch nahi mila":"Nothing found"}</div>`;
+      });
+    }
+  });
+};
+let replyTo=null;
+function setReply(msg){
+  replyTo=msg;
+  $("replyBar").classList.toggle("show",!!msg);
+  if(msg) $("replyTxt").textContent=(msg.from==="me"?(lang==="ur"?"Tum: ":"You: "):"")+msgPreview(msg);
+}
+$("replyCancel").onclick=()=>setReply(null);
+function sendMsg(kind,text,data){
+  const cid=curContact; if(!cid) return;
+  const msg={id:uid(),from:"me",kind,text:text||"",data:data||null,ts:Date.now(),
+    replyTo:replyTo?{text:msgPreview(replyTo)}:null,status:"sent",reactions:{}};
+  const ok=Relay.chat(kind,{mid:msg.id,text:msg.text,data:msg.data,ts:msg.ts,replyTo:msg.replyTo});
+  if(!ok){ msg.status="failed";
+    toast(lang==="ur"?"⛔ Ye itna bara hai ke server gira dega — bari file ke liye backend chahiye"
+                     :"⛔ Too large for the relay — big files need a backend"); }
+  else if(!Relay.peerHere) msg.status="waiting";
+  pushMsg(cid,msg); setReply(null);
+}
+$("btnSend").onclick=()=>{
+  const v=$("composerIn").value.trim(); if(!v) return;
+  $("composerIn").value=""; $("composerIn").style.height="auto";
+  sendMsg("text",v);
+};
+$("composerIn").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("btnSend").click(); }});
+let typingSent=0;
+$("composerIn").addEventListener("input",e=>{
+  e.target.style.height="auto"; e.target.style.height=Math.min(110,e.target.scrollHeight)+"px";
+  if(S.settings.typing && Date.now()-typingSent>2500){ typingSent=Date.now(); Relay.chat("typing",{}); }
+});
+/* emoji */
+const EMOJIS="😀 😂 😍 😊 🙏 👍 ❤️ 🔥 🎉 😢 😮 😴 🤔 👏 💯 ✅ ❌ ⭐ 🌙 ☀️ 🍵 ⚽ 📱 💡 🎁 🌹 😎 🥹 🤟 👋 🫶".split(" ");
+$("emojiPanel").innerHTML=EMOJIS.map(e=>`<button>${e}</button>`).join("");
+$("emojiPanel").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  $("composerIn").value+=b.textContent; $("composerIn").focus(); });
+$("btnEmoji").onclick=()=>$("emojiPanel").classList.toggle("show");
+/* attach: photo (compressed, capped) / document (tiny only, else BLOCKED) */
+$("btnAttach").onclick=()=>{
+  sheet(`<h2>${lang==="ur"?"Kya bhejna hai?":"Attach"}</h2>
+    <button class="opt" id="atPhoto">🖼 ${lang==="ur"?"Photo (chhoti karke jayegi)":"Photo (compressed)"}</button>
+    <button class="opt" id="atDoc">📄 ${lang==="ur"?"Document / file":"Document / file"}</button>
+    <button class="opt" id="atVideo">🎬 ${lang==="ur"?"Video":"Video"}</button>
+    <div class="note" style="margin:10px 0 0">${lang==="ur"
+      ?"Server ek message mein sirf ~64KB leta hai. Bari photo/video/file ke liye media server chahiye."
+      :"The relay accepts ~64KB per message. Big photos/videos/files need a media server."}
+      <span class="blocked-tag">BLOCKED</span></div>`);
+  $("atPhoto").onclick=()=>{ closeSheet(); $("fileIn").click(); };
+  $("atDoc").onclick=()=>{ closeSheet(); $("docIn").click(); };
+  $("atVideo").onclick=()=>{ closeSheet(); blockedMsg(lang==="ur"?"Video bhejna":"Video sharing"); };
+};
+$("fileIn").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  const img=new Image(); img.src=URL.createObjectURL(f);
+  await new Promise(r=>img.onload=r);
+  const scale=Math.min(1,480/img.width);
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  let data=cv.toDataURL("image/jpeg",0.55);
+  if(data.length>CFG.relayCap-2000) data=cv.toDataURL("image/jpeg",0.3);
+  if(data.length>CFG.relayCap-2000){ blockedMsg(lang==="ur"?"Itni bari photo":"Photo this large"); return; }
+  sendMsg("photo","",data);
+});
+$("docIn").addEventListener("change",e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  if(f.size>40000){ blockedMsg(lang==="ur"?"40KB se bari file":"Files over 40KB"); return; }
+  const r=new FileReader();
+  r.onload=()=>sendMsg("text","📄 "+f.name+" ("+Math.round(f.size/1024)+"KB) — "+
+    (lang==="ur"?"file ka asal data backend ke baghair nahi ja sakta":"file data needs a backend"));
+  r.readAsDataURL(f);
+});
+/* voice notes: max 10s, size-checked honestly */
+let recorder=null, recChunks=[], recTimer=null;
+$("btnMic").onclick=async()=>{
+  if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(stream); recChunks=[];
+    recorder.ondataavailable=e=>recChunks.push(e.data);
+    recorder.onstop=()=>{
+      clearTimeout(recTimer); stream.getTracks().forEach(x=>x.stop());
+      $("btnMic").classList.remove("rec"); $("btnMic").textContent="🎤";
+      const blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
+      const r=new FileReader();
+      r.onload=()=>{
+        if(String(r.result).length>CFG.relayCap-2000){
+          blockedMsg(lang==="ur"?"Itni lambi awaz":"Voice note this long"); return; }
+        sendMsg("voice","",r.result);
+      };
+      r.readAsDataURL(blob);
+    };
+    recorder.start();
+    $("btnMic").classList.add("rec"); $("btnMic").textContent="⏹";
+    toast(lang==="ur"?"🎤 Record ho raha hai — rokne ke liye dobara dabao (max 10s)"
+                     :"🎤 Recording — tap again to stop (max 10s)");
+    recTimer=setTimeout(()=>{ if(recorder.state==="recording") recorder.stop(); },10000);
+  }catch(e){ toast(lang==="ur"?"Mic nahi khula — permission check karo":"Mic failed — check permission"); }
+};
+/* message rendering + long-press actions */
+function renderMsgs(){
+  const cid=curContact; if(!cid) return;
+  const list=S.chats[cid]||[]; let lastDay="", html="";
+  for(const m of list){
+    const day=fmtDay(m.ts);
+    if(day!==lastDay){ html+=`<div class="date-sep">${esc(day)}</div>`; lastDay=day; }
+    const reacts=Object.entries(m.reactions||{}).map(([e,n])=>e+(n>1?n:"")).join(" ");
+    let body="";
+    if(m.deleted) body="🚫 "+(lang==="ur"?"Message mitaya gaya":"Message deleted");
+    else if(m.kind==="photo") body=`<img src="${m.data}" alt="photo">`;
+    else if(m.kind==="voice") body=`<audio controls src="${m.data}"></audio>`;
+    else body=esc(m.text).replace(/\n/g,"<br>");
+    const tick=m.from==="me"?(m.status==="read"?"✓✓":m.status==="failed"?"⚠":m.status==="waiting"?"🕐":"✓"):"";
+    html+=`<div class="bubble ${m.from}${m.deleted?" deleted":""}" data-mid="${m.id}">
+      ${m.replyTo?`<div class="quote">${esc(m.replyTo.text)}</div>`:""}${body}
+      <div class="foot">${m.edited?(lang==="ur"?"badla gaya · ":"edited · "):""}${fmtTime(m.ts)} ${tick}</div>
+      ${reacts?`<span class="react">${esc(reacts)}</span>`:""}</div>`;
+  }
+  $("msgs").innerHTML=html||`<div class="empty"><span class="big">👋</span>${
+    lang==="ur"?"Pehla message bhejo":"Send the first message"}</div>`;
+  $("msgs").scrollTop=$("msgs").scrollHeight;
+  $("msgs").querySelectorAll(".bubble").forEach(b=>{
+    let press;
+    const open=()=>msgActions(cid,b.dataset.mid);
+    b.addEventListener("touchstart",()=>press=setTimeout(open,480),{passive:true});
+    b.addEventListener("touchend",()=>clearTimeout(press));
+    b.addEventListener("contextmenu",e=>{ e.preventDefault(); open(); });
+  });
+}
+function msgActions(cid,mid){
+  const m=findMsg(cid,mid); if(!m||m.deleted) return;
+  const mine=m.from==="me";
+  sheet(`<div style="display:flex;gap:4px;justify-content:space-around;font-size:27px;padding:4px 0 10px">
+      ${"❤️ 😂 😮 😢 🙏 👍".split(" ").map(e=>`<button data-react="${e}">${e}</button>`).join("")}</div>
+    <button class="opt" data-a="reply">↩ ${lang==="ur"?"Jawab do":"Reply"}</button>
+    <button class="opt" data-a="forward">↪ ${lang==="ur"?"Aage bhejo":"Forward"}</button>
+    ${m.kind==="text"?`<button class="opt" data-a="copy">📋 ${lang==="ur"?"Copy karo":"Copy"}</button>`:""}
+    ${mine&&m.kind==="text"?`<button class="opt" data-a="edit">✎ ${lang==="ur"?"Badlo":"Edit"}</button>`:""}
+    ${mine?`<button class="opt" data-a="delete" style="color:var(--danger)">🗑 ${lang==="ur"?"Sab ke liye mitao":"Delete for everyone"}</button>`:""}
+    <button class="opt" data-a="delme">🗑 ${lang==="ur"?"Sirf mere liye mitao":"Delete for me"}</button>`);
+  $("sheet").querySelectorAll("[data-react]").forEach(b=>b.onclick=()=>{
+    m.reactions=m.reactions||{}; m.reactions[b.dataset.react]=(m.reactions[b.dataset.react]||0)+1;
+    save("chats"); Relay.chat("reaction",{mid,emoji:b.dataset.react}); closeSheet(); renderMsgs(); });
+  $("sheet").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a; closeSheet();
+    if(a==="reply") setReply(m);
+    if(a==="copy") navigator.clipboard?.writeText(m.text).then(()=>toast("📋 ✓"));
+    if(a==="forward") pickContact(c=>{
+      const fwd={id:uid(),from:"me",kind:m.kind,text:m.text,data:m.data,ts:Date.now(),
+        replyTo:{text:lang==="ur"?"↪ Aage bheja gaya":"↪ Forwarded"},status:"sent",reactions:{}};
+      Relay.connect(c.id);
+      setTimeout(()=>{ Relay.chat(m.kind,{mid:fwd.id,text:fwd.text,data:fwd.data,ts:fwd.ts,replyTo:fwd.replyTo});
+        pushMsg(c.id,fwd); if(curContact) Relay.connect(curContact);
+        toast(lang==="ur"?"Aage bhej diya ✓":"Forwarded ✓"); },600);
+    },lang==="ur"?"Kis ko bhejna hai?":"Forward to");
+    if(a==="edit"){
+      sheet(`<h2>${lang==="ur"?"Message badlo":"Edit message"}</h2>
+        <textarea id="edIn" rows="3">${esc(m.text)}</textarea>
+        <button class="btn" style="width:100%;margin:14px 0 0" id="edSave">${lang==="ur"?"Save karo":"Save"}</button>`);
+      $("edSave").onclick=()=>{ m.text=$("edIn").value; m.edited=true; save("chats");
+        Relay.chat("edit",{mid,text:m.text}); closeSheet(); renderMsgs(); };
+    }
+    if(a==="delete"){ m.deleted=true; m.text=""; m.data=null; save("chats");
+      Relay.chat("delete",{mid}); renderMsgs(); }
+    if(a==="delme"){ S.chats[cid]=S.chats[cid].filter(x=>x.id!==mid); save("chats"); renderMsgs(); }
+  });
+}
+
+/* ---------- CALL (real WebRTC; TURN BLOCKED — no card) ---------- */
+const Call = {
+  pc:null, stream:null, contactId:null, media:"video", active:false,
+  role:null, pendingOffer:false, pendingIce:[], startedAt:0, timerInt:null, facing:"user",
+  async iceServers(){
+    const list=[...CFG.ice];
+    try{ const r=await fetch(CFG.proxy+"/turn-credentials");
+      if(r.ok){ const j=await r.json(); (j.iceServers||[]).forEach(s=>list.push(s)); }
+    }catch(e){}
+    return list;
+  },
+  async setup(media){
+    this.stream=await navigator.mediaDevices.getUserMedia(
+      media==="video"
+        ? {video:{facingMode:this.facing,width:{ideal:720},height:{ideal:960}},
+           audio:{echoCancellation:{exact:true},noiseSuppression:{exact:true},autoGainControl:{exact:true}}}
+        : {audio:{echoCancellation:{exact:true},noiseSuppression:{exact:true},autoGainControl:{exact:true}}});
+    this.pc=new RTCPeerConnection({iceServers:await this.iceServers()});
+    this.stream.getTracks().forEach(tr=>this.pc.addTrack(tr,this.stream));
+    this.pc.onicecandidate=e=>{ if(e.candidate) Relay.send({type:"ice",candidate:e.candidate}); };
+    this.pc.ontrack=e=>{
+      const rv=$("remoteVideo"); rv.srcObject=e.streams[0];
+      rv.muted=false; rv.volume=1; rv.play().catch(()=>{});
+    };
+    this.pc.onconnectionstatechange=()=>{
+      const st=this.pc.connectionState;
+      if(st==="connected"){ this.setStatus(lang==="ur"?"Jud gaya ✓":"Connected ✓"); this.startTimer(); }
+      if(st==="disconnected") this.setStatus(lang==="ur"?"Net ruka — dobara jud raha hai…":"Reconnecting…");
+      if(st==="failed") this.setStatus(lang==="ur"
+        ?"Call nahi jud saki. Dono phone par net check karo. (TURN relay BLOCKED hai)"
+        :"Call failed. Check internet on both phones. (TURN relay is BLOCKED)");
+    };
+    $("localVideo").srcObject=this.stream;
+    $("localVideo").style.display=media==="video"?"":"none";
+  },
+  setStatus(s){ $("callStatus").textContent=s; },
+  startTimer(){
+    if(this.timerInt) return; this.startedAt=Date.now();
+    this.timerInt=setInterval(()=>{
+      const s=Math.floor((Date.now()-this.startedAt)/1000);
+      this.setStatus("● "+String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"));
+    },1000);
+  },
+  showUI(name){
+    $("callName").textContent=name;
+    $("callScreen").classList.add("show");
+    this.setStatus(lang==="ur"?"Jud raha hai…":"Connecting…");
+  },
+  async start(cid,media){
+    const c=contactById(cid); if(!c) return;
+    if(c.blocked){ toast(lang==="ur"?"Ye contact blocked hai":"Contact is blocked"); return; }
+    this.contactId=cid; this.media=media; this.role="caller"; this.active=true;
+    Relay.connect(cid); this.showUI(c.name);
+    try{ await this.setup(media); }
+    catch(e){ toast(lang==="ur"?"Camera/mic nahi khula — permission check karo":"Camera/mic failed");
+      this.cleanup(); return; }
+    this.setStatus(lang==="ur"?"Doosre banday ko bula raha hai… (us ki chat khuli honi chahiye)"
+                             :"Calling… (their chat must be open)");
+    Relay.chat("call-invite",{media});
+    this.pendingOffer=true;
+    if(Relay.peerHere) this.makeOffer();
+  },
+  async makeOffer(){
+    if(!this.pc||this.role!=="caller") return; this.pendingOffer=false;
+    const offer=await this.pc.createOffer();
+    await this.pc.setLocalDescription(offer);
+    Relay.send({type:"offer",sdp:offer});
+  },
+  onInvite(cid,media){
+    if(this.active) { Relay.chat("call-reject",{}); return; }
+    this.contactId=cid; this.media=media||"video"; this.role="callee";
+    const c=contactById(cid);
+    $("incName").textContent=c?c.name:cid;
+    const av=$("incAvatar"); av.textContent=initials(c?c.name:"?");
+    av.style.background=avColor(cid);
+    $("incSub").textContent=(media==="audio"?"🎧 ":"📹 ")+
+      (lang==="ur"?"Call aa rahi hai":"Incoming call");
+    $("incoming").classList.add("show");
+    this.ringTimer=setTimeout(()=>{ if(!this.active){ this.logCall(cid,"in",media,0,true);
+      $("incoming").classList.remove("show"); } },45000);
+  },
+  async accept(){
+    $("incoming").classList.remove("show"); clearTimeout(this.ringTimer);
+    this.active=true;
+    const c=contactById(this.contactId);
+    this.showUI(c?c.name:this.contactId);
+    try{ await this.setup(this.media); }
+    catch(e){ toast(lang==="ur"?"Camera/mic nahi khula":"Camera/mic failed"); this.cleanup(); return; }
+    Relay.chat("call-accept",{});
+  },
+  reject(){
+    $("incoming").classList.remove("show"); clearTimeout(this.ringTimer);
+    Relay.chat("call-reject",{});
+    this.logCall(this.contactId,"in",this.media,0,true);
+    this.contactId=null; this.role=null;
+  },
+  onAccept(){ if(this.role==="caller") this.makeOffer(); },
+  onReject(){ toast(lang==="ur"?"Call mana kar di gayi":"Call declined");
+    this.logCall(this.contactId,"out",this.media,0,true); this.cleanup(); },
+  async onOffer(m,cid){
+    if(!this.pc){ // room-code joiner path
+      this.contactId=cid||this.contactId; this.role="callee"; this.active=true;
+      this.showUI(lang==="ur"?"Room call":"Room call");
+      try{ await this.setup(this.media); }catch(e){ this.cleanup(); return; }
+    }
+    await this.pc.setRemoteDescription(m.sdp);
+    for(const c of this.pendingIce) try{ await this.pc.addIceCandidate(c); }catch(e){}
+    this.pendingIce=[];
+    const ans=await this.pc.createAnswer();
+    await this.pc.setLocalDescription(ans);
+    Relay.send({type:"answer",sdp:ans});
+  },
+  async onAnswer(m){
+    if(!this.pc) return;
+    await this.pc.setRemoteDescription(m.sdp);
+    for(const c of this.pendingIce) try{ await this.pc.addIceCandidate(c); }catch(e){}
+    this.pendingIce=[];
+  },
+  async onIce(m){
+    if(!this.pc||!this.pc.remoteDescription){ this.pendingIce.push(m.candidate); return; }
+    try{ await this.pc.addIceCandidate(m.candidate); }catch(e){}
+  },
+  onPeerLeft(){ if(this.active) this.setStatus(lang==="ur"?"Doosra banda chala gaya":"Peer left"); },
+  onRemoteEnd(){ toast(lang==="ur"?"Call khatam ho gayi":"Call ended"); this.finish(false); },
+  end(){ Relay.chat("call-end",{}); this.finish(true); },
+  finish(mine){
+    const dur=this.startedAt?Math.floor((Date.now()-this.startedAt)/1000):0;
+    if(this.contactId) this.logCall(this.contactId,this.role==="caller"?"out":"in",this.media,dur,!dur);
+    this.cleanup();
+  },
+  cleanup(){
+    clearInterval(this.timerInt); this.timerInt=null; this.startedAt=0;
+    try{this.pc&&this.pc.close();}catch(e){}
+    try{this.stream&&this.stream.getTracks().forEach(x=>x.stop());}catch(e){}
+    this.pc=null; this.stream=null; this.active=false; this.role=null;
+    this.pendingOffer=false; this.pendingIce=[];
+    $("callScreen").classList.remove("show");
+    $("remoteVideo").srcObject=null; $("localVideo").srcObject=null;
+    if(!curContact) Relay.disconnect();
+    renderCalls();
+  },
+  logCall(cid,dir,media,dur,missed){
+    const c=contactById(cid);
+    S.calls.unshift({id:uid(),contactId:cid,name:c?c.name:cid,dir,media,
+      ts:Date.now(),dur:dur||0,missed:!!missed});
+    S.calls=S.calls.slice(0,200); save("calls");
+  }
+};
+$("btnAccept").onclick=()=>Call.accept();
+$("btnReject").onclick=()=>Call.reject();
+$("btnEndCall").onclick=()=>Call.end();
+$("btnMute").onclick=e=>{
+  const tr=Call.stream?.getAudioTracks()[0]; if(!tr) return;
+  tr.enabled=!tr.enabled; e.currentTarget.classList.toggle("off",!tr.enabled);
+  e.currentTarget.textContent=tr.enabled?"🎤":"🔇";
+};
+$("btnCamToggle").onclick=e=>{
+  const tr=Call.stream?.getVideoTracks()[0];
+  if(!tr){ toast(lang==="ur"?"Ye audio call hai":"Audio-only call"); return; }
+  tr.enabled=!tr.enabled; e.currentTarget.classList.toggle("off",!tr.enabled);
+};
+$("btnFlip").onclick=async()=>{
+  if(!Call.stream) return;
+  Call.facing=Call.facing==="user"?"environment":"user";
+  try{
+    const ns=await navigator.mediaDevices.getUserMedia(
+      {video:{facingMode:{exact:Call.facing}},audio:false});
+    const nt=ns.getVideoTracks()[0];
+    const sender=Call.pc.getSenders().find(s=>s.track&&s.track.kind==="video");
+    if(sender) await sender.replaceTrack(nt);
+    Call.stream.getVideoTracks().forEach(x=>{x.stop();Call.stream.removeTrack(x);});
+    Call.stream.addTrack(nt); $("localVideo").srcObject=Call.stream;
+    toast(Call.facing==="user"?(lang==="ur"?"Agla camera":"Front camera")
+                               :(lang==="ur"?"Pichla camera":"Back camera"));
+  }catch(e){ toast(lang==="ur"?"Camera nahi badla":"Camera flip failed"); }
+};
+$("btnSpeaker").onclick=()=>{
+  const rv=$("remoteVideo"); rv.muted=false; rv.volume=1;
+  rv.play().catch(()=>{});
+  toast(lang==="ur"?"🔊 Awaz speaker par — agar na aaye to screen tap karo"
+                   :"🔊 Speaker on — tap screen if silent");
+};
+$("remoteVideo").onclick=()=>{ const rv=$("remoteVideo"); rv.muted=false; rv.play().catch(()=>{}); };
+/* calls screen */
+let callFilter="all";
+document.querySelectorAll("#callSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#callSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  callFilter=b.dataset.cseg; renderCalls(); });
+$("tileAudio").onclick=()=>pickContact(c=>Call.start(c.id,"audio"),t("audioCall"));
+$("tileVideo").onclick=()=>pickContact(c=>Call.start(c.id,"video"),t("videoCall"));
+$("btnRoomInvite").onclick=()=>{
+  const code=roomCodeFor(Identity.id,"ROOM"+Math.floor(Math.random()*9999));
+  sheet(`<h2>${t("roomInvite")}</h2>
+    <div class="note" style="margin:0 0 12px">${lang==="ur"
+      ?"Ye arzi room code hai — personal ID/QR se alag. Code jis ko doge wohi join karega."
+      :"Temporary room code — separate from your personal ID/QR. Only who you share it with can join."}</div>
+    <label>${lang==="ur"?"Naya room banao":"Create room"}</label>
+    <div class="myid" id="roomCodeTxt">${code}</div>
+    <button class="btn" style="width:100%;margin:12px 0 0" id="roomCreate">📹 ${lang==="ur"?"Room shuru karo":"Start room"}</button>
+    <label>${lang==="ur"?"Ya code daal kar join karo":"Or join with a code"}</label>
+    <input id="roomJoinIn" placeholder="SBXXXXXX" autocapitalize="characters">
+    <button class="btn ghost" style="width:100%;margin:12px 0 0" id="roomJoin">${lang==="ur"?"Join karo":"Join"}</button>`);
+  $("roomCreate").onclick=async()=>{ closeSheet();
+    Call.contactId=null; Call.media="video"; Call.role="caller"; Call.active=true;
+    Relay.disconnect(); Relay.contactId="room:"+code;
+    Relay.ws=new WebSocket(CFG.signal+code);
+    Relay.ws.onopen=()=>updateConvSub();
+    Relay.ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(m.type==="peer-joined"){ Relay.peerHere=true; Call.makeOffer(); }
+      else if(m.type==="answer") Call.onAnswer(m);
+      else if(m.type==="ice") Call.onIce(m);
+      else if(m.type==="chat"&&m.kind==="call-end") Call.onRemoteEnd(); };
+    Call.showUI(lang==="ur"?"Room "+code:"Room "+code);
+    Call.setStatus(lang==="ur"?"Doosre banday ka intezaar hai — code bhejo: "+code
+                             :"Waiting — share code: "+code);
+    try{ await Call.setup("video"); }catch(e){ Call.cleanup(); }
+    Call.pendingOffer=true;
+  };
+  $("roomJoin").onclick=async()=>{
+    const code2=$("roomJoinIn").value.trim().toUpperCase(); if(!code2) return;
+    closeSheet();
+    Call.contactId=null; Call.media="video"; Call.role="callee"; Call.active=true;
+    Relay.disconnect(); Relay.contactId="room:"+code2;
+    Relay.ws=new WebSocket(CFG.signal+code2);
+    Relay.ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(m.type==="offer") Call.onOffer(m,null);
+      else if(m.type==="ice") Call.onIce(m);
+      else if(m.type==="chat"&&m.kind==="call-end") Call.onRemoteEnd(); };
+    Call.showUI(lang==="ur"?"Room "+code2:"Room "+code2);
+    Call.setStatus(lang==="ur"?"Jud raha hai…":"Joining…");
+    try{ await Call.setup("video"); }catch(e){ Call.cleanup(); }
+  };
+};
+function renderCalls(){
+  $("callNote").innerHTML=lang==="ur"
+    ?"Call tab judti hai jab doosre banday ki chat khuli ho — app band ho to call notification ke liye push backend chahiye <span class='blocked-tag'>BLOCKED</span>. TURN relay bhi <span class='blocked-tag'>BLOCKED</span> hai (card chahiye), aam net par call STUN se judti hai."
+    :"Calls connect while the other person's chat is open — ringing a closed app needs push backend <span class='blocked-tag'>BLOCKED</span>. TURN relay is <span class='blocked-tag'>BLOCKED</span> (needs a card); normal networks connect via STUN.";
+  const list=S.calls.filter(c=>callFilter==="all"||c.missed);
+  $("callList").innerHTML=list.length?list.map(c=>`
+    <div class="row">
+      <div class="avatar" style="background:${avColor(c.contactId||c.name)}">${esc(initials(c.name))}</div>
+      <div class="mid"><div class="name" style="${c.missed?"color:var(--danger)":""}">${esc(c.name)}</div>
+      <div class="sub">${c.dir==="out"?"↗":"↙"} ${c.media==="audio"?"🎧":"📹"} ${fmtDay(c.ts)} ${fmtTime(c.ts)}${
+        c.dur?" · "+Math.floor(c.dur/60)+":"+String(c.dur%60).padStart(2,"0"):""}${c.missed?" · "+t("missed"):""}</div></div>
+      ${c.contactId&&contactById(c.contactId)?`<div class="acts">
+        <button data-call="audio" data-cid="${c.contactId}">🎧</button>
+        <button data-call="video" data-cid="${c.contactId}">📹</button></div>`:""}
+    </div>`).join("")
+    :`<div class="empty"><span class="big">📞</span>${lang==="ur"?"Abhi koi call nahi":"No calls yet"}</div>`;
+  bindRows($("screen-calls"));
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- SIGNBRIDGE AI (Sign-Speak API via proxy; ASL only) ---------- */
+const AI = {
+  lastText:"",
+  async fetchJson(path,opts,timeout=90000){
+    const ctrl=new AbortController(); const tm=setTimeout(()=>ctrl.abort(),timeout);
+    try{ const r=await fetch(CFG.proxy+path,{...opts,signal:ctrl.signal});
+      if(!r.ok) throw new Error("HTTP "+r.status); return await r.json();
+    } finally{ clearTimeout(tm); }
+  },
+  async poll(id,path){
+    for(let i=0;i<200;i++){
+      const j=await this.fetchJson(path+encodeURIComponent(id),null,15000);
+      const st=String(j.status||j.state||"").toLowerCase();
+      if(["failed","error"].includes(st)) throw new Error("job failed");
+      if(["completed","succeeded","done"].includes(st)||j.output||j.segments||j.text) return j;
+      await new Promise(r=>setTimeout(r,600));
+    }
+    throw new Error("timeout");
+  },
+  async speak(text){
+    if(!text) return;
+    try{
+      const r=await fetch(CFG.proxy+"/audio/speech",{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({input:String(text).slice(0,1000)})});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const url=URL.createObjectURL(await r.blob());
+      await new Audio(url).play();
+    }catch(e){
+      try{ const u=new SpeechSynthesisUtterance(text); speechSynthesis.speak(u); }
+      catch(e2){ toast(lang==="ur"?"Awaz nahi chali":"Speech failed"); }
+    }
+  }
+};
+$("aiNote").innerHTML="🤟 <b>ASL</b> (American Sign Language) — "+
+  (lang==="ur"?"Pakistani Sign Language (PSL) abhi nahi hai, jhoota daawa nahi karenge. PSL ke liye asal dataset/model chahiye."
+              :"Pakistani Sign Language (PSL) is not supported yet — no false claims. PSL needs a real dataset/model.")+
+  " <span class='blocked-tag'>PSL BLOCKED</span>";
+let aiStream=null;
+$("btnSignRec").onclick=async()=>{
+  const btn=$("btnSignRec");
+  try{
+    if(!aiStream){
+      aiStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+      $("aiCam").srcObject=aiStream; await $("aiCam").play();
+    }
+    btn.disabled=true; btn.textContent=lang==="ur"?"🎥 Record ho raha hai… ishaara karo (5s)":"🎥 Recording… sign now (5s)";
+    const rec=new MediaRecorder(aiStream); const chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    const done=new Promise(r=>rec.onstop=r);
+    rec.start(); setTimeout(()=>rec.state==="recording"&&rec.stop(),5000);
+    await done;
+    btn.textContent=lang==="ur"?"⏳ Tarjuma ho raha hai…":"⏳ Translating…";
+    const blob=new Blob(chunks,{type:rec.mimeType||"video/webm"});
+    const b64=await new Promise(r=>{ const fr=new FileReader();
+      fr.onload=()=>r(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+    const job=await AI.fetchJson("/sign/translations",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"iris.5.glance",input:{data:b64,mime_type:blob.type||"video/webm"}})});
+    const res=job.output||job.segments||job.text?job:await AI.poll(job.id||job.job_id,"/sign/translations/");
+    const text=(res.text||(res.segments||[]).map(s=>s.text).join(" ")||"").trim();
+    AI.lastText=text;
+    $("aiResult").textContent=text||(lang==="ur"?"Ishaara samajh nahi aaya — roshni mein dobara try karo"
+                                                :"Sign not understood — retry in good light");
+    if(text) AI.speak(text);
+  }catch(e){
+    $("aiResult").textContent=lang==="ur"?"Tarjuma nahi hua — net/camera check karke dobara try karo"
+                                         :"Translation failed — check net/camera and retry";
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML="🎥 <span>"+t("recordSign")+"</span>";
+  }
+};
+$("btnSpeakResult").onclick=()=>AI.speak(AI.lastText||$("aiResult").textContent);
+$("btnAvatar").onclick=async()=>{
+  const text=$("aiTextIn").value.trim();
+  if(!text){ toast(lang==="ur"?"Pehle text likho":"Type text first"); return; }
+  const btn=$("btnAvatar"); btn.disabled=true;
+  btn.textContent=lang==="ur"?"⏳ Avatar ban raha hai…":"⏳ Building avatar…";
+  try{
+    const job=await AI.fetchJson("/sign/generations",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"slg.3.md",input:{text}})});
+    const res=job.output?.url?job:await AI.poll(job.id||job.job_id,"/sign/generations/");
+    const url=res.output?.url||res.url;
+    if(!url) throw new Error("no url");
+    const v=$("aiAvatar"); v.src=url; v.style.display=""; await v.play().catch(()=>{});
+  }catch(e){ toast(lang==="ur"?"Avatar nahi bana — dobara try karo":"Avatar failed — retry"); }
+  finally{ btn.disabled=false; btn.innerHTML="🤟 <span>"+t("showAvatar")+"</span>"; }
+};
+$("btnSpeakText").onclick=()=>AI.speak($("aiTextIn").value.trim());
+const PHRASES=["I need help","Call an ambulance","I need this medicine","Where is the hospital?",
+  "I am deaf","Please write it down","Thank you","I need water"];
+$("phrases").innerHTML=PHRASES.map(p=>`<button>${esc(p)}</button>`).join("");
+$("phrases").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  $("aiTextIn").value=b.textContent; AI.speak(b.textContent); });
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(){
+  const name=S.profile.name||(lang==="ur"?"Naam set karo":"Set your name");
+  $("setName").textContent=name; $("setId").textContent=Identity.id;
+  const av=$("setAvatar"); av.textContent=initials(S.profile.name||"S");
+  av.style.background=avColor(Identity.id);
+  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  document.querySelectorAll("#themeSeg button").forEach(b=>
+    b.classList.toggle("on",b.dataset.theme===S.settings.theme));
+  $("swNotif").classList.toggle("on",!!S.settings.notif);
+  $("swRead").classList.toggle("on",!!S.settings.read);
+  $("swTyping").classList.toggle("on",!!S.settings.typing);
+  $("e2eeSub").textContent=lang==="ur"
+    ?"Abhi nahi hai — chat relay server se guzarti hai. Signal protocol lagega, audit ke baad hi daawa hoga."
+    :"Not yet — chat passes through the relay. Signal protocol planned; claimed only after audit.";
+  const blocked=S.contacts.filter(c=>c.blocked);
+  $("blockedSub").textContent=blocked.length?blocked.map(c=>c.name).join(", ")
+    :(lang==="ur"?"Koi blocked nahi":"None blocked");
+  $("multiSub").textContent=lang==="ur"
+    ?"Doosre phone par wohi account/chat lane ke liye server chahiye."
+    :"Same account/chats on another phone needs a server.";
+  $("aboutNote").innerHTML="SignBridge Messenger "+CFG.version+" · "+
+    (lang==="ur"?"Data sirf is phone par hai. Server storage, groups, channels, push aur E2EE backend ke baad aayenge — design ARCHITECTURE.md mein hai."
+                :"Data lives only on this phone. Server storage, groups, channels, push and E2EE come with the backend — design in ARCHITECTURE.md.");
+}
+$("btnEditName").onclick=()=>{
+  sheet(`<h2>${t("profile")}</h2>
+    <label>${lang==="ur"?"Tumhara naam":"Your name"}</label>
+    <input id="nmIn" value="${esc(S.profile.name)}" placeholder="${lang==="ur"?"Naam likho":"Type your name"}">
+    <button class="btn" style="width:100%;margin:14px 0 0" id="nmSave">${lang==="ur"?"Save karo":"Save"}</button>`);
+  $("nmSave").onclick=()=>{ S.profile.name=$("nmIn").value.trim(); save("profile");
+    closeSheet(); renderSettings(); };
+};
+document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>{
+  lang=b.dataset.lang; S.settings.lang=lang; save("settings");
+  applyI18n(); showTab(curTab); });
+document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{
+  S.settings.theme=b.dataset.theme; save("settings");
+  document.documentElement.dataset.theme=S.settings.theme; renderSettings(); });
+$("swNotif").onclick=async()=>{
+  if(!S.settings.notif){
+    if(!("Notification" in window)){ blockedMsg(lang==="ur"?"Notification is browser mein":"Notifications in this browser"); return; }
+    const p=await Notification.requestPermission();
+    if(p!=="granted"){ toast(lang==="ur"?"Permission nahi mili":"Permission denied"); return; }
+    S.settings.notif=true;
+  } else S.settings.notif=false;
+  save("settings"); renderSettings();
+};
+$("swRead").onclick=()=>{ S.settings.read=!S.settings.read; save("settings"); renderSettings(); };
+$("swTyping").onclick=()=>{ S.settings.typing=!S.settings.typing; save("settings"); renderSettings(); };
+$("btnRecovery").onclick=async()=>{
+  const txt="SignBridge recovery — ID: "+Identity.id+
+    (S.profile.name?" — Name: "+S.profile.name:"");
+  try{ await navigator.clipboard.writeText(txt);
+    toast(lang==="ur"?"Recovery text copy ho gaya ✓ mehfooz rakho":"Recovery text copied ✓ keep it safe"); }
+  catch(e){ toast(txt); }
+};
+$("btnRestore").onclick=()=>{
+  sheet(`<h2>${t("restore")}</h2>
+    <div class="note" style="margin:0 0 10px">${lang==="ur"
+      ?"Purani ID ya recovery text paste karo. Mojooda ID badal jayegi."
+      :"Paste your old ID or recovery text. Current ID will be replaced."}</div>
+    <input id="rsIn" placeholder="SB-XXXX-XXXX">
+    <button class="btn" style="width:100%;margin:14px 0 0" id="rsSave">${lang==="ur"?"Restore karo":"Restore"}</button>`);
+  $("rsSave").onclick=()=>{
+    if(Identity.restore($("rsIn").value)){ closeSheet(); renderSettings(); renderContacts();
+      toast(lang==="ur"?"ID restore ho gayi ✓":"ID restored ✓"); }
+    else toast(lang==="ur"?"ID theek nahi mili":"No valid ID found");
+  };
+};
+$("btnWipe").onclick=()=>{
+  sheet(`<h2>${t("wipe")}</h2>
+    <div class="note" style="margin:0 0 12px">${lang==="ur"
+      ?"Chats, contacts, call history aur ID — sab is phone se mit jayega. Wapas nahi aayega."
+      :"Chats, contacts, call history and ID will be deleted from this phone. No undo."}</div>
+    <button class="btn danger" style="width:100%;margin:0" id="wipeYes">${lang==="ur"?"Haan, sab mitao":"Yes, delete all"}</button>`);
+  $("wipeYes").onclick=()=>{
+    Object.keys(localStorage).filter(k=>k.startsWith("sbm2.")).forEach(k=>localStorage.removeItem(k));
+    location.reload();
+  };
+};
+
+/* ---------- INIT ---------- */
+(function init(){
+  Identity.load();
+  lang=S.settings.lang||"ur";
+  document.documentElement.dataset.theme=S.settings.theme||"dark";
+  applyI18n();
+  showTab("chats");
+})();
+</script>
+</body>
+</html>
