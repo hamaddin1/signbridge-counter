@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.16</title>
+<title>SignBridge Counter v17.17</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.16</span>
+  <span id="versionBadge" class="badge version">v17.17</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -164,7 +164,10 @@ video{pointer-events:auto}
       <button class="big alt" id="btnCopyInvite" data-en="📋 Copy invite link" data-ur="📋 Invite link copy karo"></button>
       <button class="big alt" id="btnShareInvite" data-en="↗ Share invite" data-ur="↗ Invite bhejo"></button>
     </div>
-    <button class="big alt" id="btnToggleQr" data-en="🔳 Show / hide QR" data-ur="🔳 QR dikhao / chhupao"></button>
+    <div class="grid">
+      <button class="big go" id="btnShowQr" data-en="🔳 Show QR" data-ur="🔳 QR dikhao"></button>
+      <button class="big rec" id="btnHideQr" data-en="✖ Hide QR" data-ur="✖ QR chhupao"></button>
+    </div>
     <div id="qrWrap" class="hidden">
       <div id="qrBox" style="background:#fff;padding:12px;border-radius:14px;margin-top:12px;text-align:center;color:#111"></div>
       <p class="note" data-en="Other person scans this QR or opens the link, then taps Join." data-ur="Doosra banda ye QR scan kare ya link kholay, phir Join dabaye."></p>
@@ -210,7 +213,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1716"></script>
+<script src="config.js?v=1717"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1401,7 +1404,8 @@ document.addEventListener("visibilitychange",()=>{
   const v=$("remoteVideo");
   if(v) v.style.filter=document.hidden?"blur(30px)":"";
 });
-$("btnToggleQr").onclick=()=>{ $("qrWrap").classList.toggle("hidden"); };
+$("btnShowQr").onclick=()=>{ $("qrWrap").classList.remove("hidden"); };
+$("btnHideQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnToggleScreen").onclick=()=>{ $("callVideos").classList.toggle("hidden"); };
 $("btnCloseQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnCreateRoom").onclick=()=>startCall(callRoom||makeRoomCode(),false);
