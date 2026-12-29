@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.4</title>
+<title>SignBridge Counter v17.5</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -56,6 +56,10 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 .callvideos .localbox video{aspect-ratio:4/3}
 #localVideo{transform:scaleX(-1)}
 .callhint{font-size:15px;color:#ffd54a;font-weight:700}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+video{pointer-events:auto}
+.privnote{font-size:14px;color:#ffd54a;font-weight:700}
 @media(max-width:420px){.tabs button{font-size:14px;padding:6px}.grid{grid-template-columns:1fr}.result{font-size:23px}h1{font-size:23px}}
 </style>
 </head>
@@ -64,7 +68,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.4</span>
+  <span id="versionBadge" class="badge version">v17.5</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -126,6 +130,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
   <p class="note" data-en="🔒 Camera/mic only start when you create or join a room. Call video goes phone-to-phone (WebRTC). Sign translation clip is sent to Sign-Speak server only when you tap Translate sign. Nothing is recorded." data-ur="🔒 Camera/mic sirf room banane ya join karne par chalega. Call video phone se phone jati hai. Ishaara tarjuma sirf button dabane par Sign-Speak server ko jata hai. Kuch record nahi hota."></p>
   <div class="status" id="callStatus" aria-live="polite"></div>
   <p class="note" data-en="Create a room and share the code, or join with a code." data-ur="Room banao aur code share karo, ya code se join karo."></p>
+  <p class="privnote" data-en="🔒 Privacy: call is not recorded. Screenshot/recording by the other phone cannot be fully blocked in a browser — only share the room code with people you trust." data-ur="🔒 Privacy: call record nahi hoti. Doosray phone ka screenshot/recording browser mein poori tarah roka nahi ja sakta — room code sirf bharosay walay banday ko do."></p>
   <p class="callhint" data-en="1) Tap Create room. 2) Send the invite link to the other phone. 3) Other person opens link and taps Join room. Call connects when both are in." data-ur="1) Room banao dabao. 2) Invite link doosray phone ko bhejo. 3) Doosra banda link khol kar Join room dabaye. Dono aa jayein to call jud jayegi."></p>
   <div class="callvideos">
     <div class="remotebox"><div class="note" data-en="Other person (big screen)" data-ur="Doosra banda (bari screen)"></div><video id="remoteVideo" playsinline autoplay></video></div>
@@ -197,7 +202,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=174"></script>
+<script src="config.js?v=175"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1352,6 +1357,15 @@ function endCall(notify=true){
 $("btnEndCall").onclick=()=>endCall(true);
 setCallControls(false);
 $("remoteVideo").onclick=()=>{ const rv=$("remoteVideo"); rv.muted=false; rv.volume=1; rv.play().catch(()=>{}); };
+// Privacy: right-click / long-press save band, print band, tab chhupay to video dhundla
+document.addEventListener("contextmenu",e=>{ if(e.target.tagName==="VIDEO"||e.target.closest("#panelCall")) e.preventDefault(); });
+document.addEventListener("dragstart",e=>{ if(e.target.tagName==="VIDEO") e.preventDefault(); });
+window.addEventListener("beforeprint",()=>{ document.body.style.visibility="hidden"; });
+window.addEventListener("afterprint",()=>{ document.body.style.visibility=""; });
+document.addEventListener("visibilitychange",()=>{
+  const v=$("remoteVideo");
+  if(v) v.style.filter=document.hidden?"blur(30px)":"";
+});
 $("btnCreateRoom").onclick=()=>startCall(makeRoomCode(),false);
 $("btnAudioOnly").onclick=()=>startCall(makeRoomCode(),true);
 $("btnJoinRoom").onclick=()=>{
