@@ -87,13 +87,23 @@ h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
 .dirico{font-size:15px}
 .fab{position:fixed;right:18px;bottom:96px;z-index:25;width:60px;height:60px;border-radius:50%;font-size:27px;background:var(--acc);color:#04211d;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .secbtn{width:100%;text-align:left;margin-bottom:10px}
+
+.datesep{align-self:center;background:var(--card2);color:var(--mut);font-size:11px;font-weight:800;border-radius:99px;padding:4px 12px;margin:6px 0}
+header{backdrop-filter:blur(10px)}
+.item{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.msg{box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:15px}
+.composer input{border-radius:99px;padding:13px 16px}
+.composer button{border-radius:99px}
+nav button.on{color:#04211d;background:var(--acc)}
+h1{letter-spacing:.2px} .name{font-size:16px}
+#msgList{background:radial-gradient(600px 300px at 50% -50px,rgba(20,184,166,.14),transparent)}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">🤟</div>
   <div class="grow"><h1>SignBridge Messenger</h1><div class="sub" data-en="Chat, call and sign language — one app" data-ur="Chat, call aur ishaaron ki zuban — ek app"></div></div>
-  <span class="badge">Phase 2</span>
+  <span class="badge">Phase 2.1</span>
 </header>
 <main>
 <!-- CHATS -->
@@ -113,7 +123,11 @@ h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
 
 <!-- CALLS -->
 <section id="viewCalls" class="view">
-  <div class="card">
+  <button class="alt big" id="btnOpenRoom" data-en="🔗 Call invitation / room code (advanced)" data-ur="🔗 Call invitation / room code (advanced)"></button>
+  <div class="modal" id="roomModal"><div class="sheet">
+    <h2 data-en="🔗 Call invitation / diagnostics" data-ur="🔗 Call invitation / diagnostics"></h2>
+    <p class="note" data-en="This temporary room code/QR is ONLY for one call invitation. It is separate from your personal SignBridge ID QR in Contacts." data-ur="Ye arzi room code/QR sirf ek call invitation ke liye hai. Ye Contacts wale tumhare personal SignBridge ID QR se alag hai."></p>
+    <div id="roomQrBox" style="background:#fff;padding:12px;border-radius:14px;margin:12px auto;text-align:center;color:#111;width:fit-content;min-height:40px"></div>
     <h2 data-en="📞 Call with a room code" data-ur="📞 Room code se call"></h2>
     <p class="note" data-en="Create a room and share the code, or join with a code the other person sent. Works phone-to-phone over the internet (WebRTC)." data-ur="Room banao aur code bhejo, ya doosray banday ke bheje code se join karo. Internet par phone se phone call hoti hai (WebRTC)."></p>
     <input id="roomCodeIn" maxlength="8" autocomplete="off" placeholder="ROOM CODE" style="text-transform:uppercase;text-align:center;font-size:22px;font-weight:900" aria-label="Room code">
@@ -123,7 +137,8 @@ h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
     </div>
     <button class="alt big" id="btnAudioRoom" data-en="🎧 Audio-only room" data-ur="🎧 Sirf awaz wala room"></button>
     <p class="note" data-en="Note: on some strict networks (office Wi-Fi, some 4G) the call may not connect because there is no TURN relay server yet — that needs a paid/card service. On normal home Wi-Fi / mobile data it usually connects." data-ur="Note: kuch sakht networks (office Wi-Fi, kuch 4G) par call nahi judegi kyunke abhi TURN relay server nahi hai — us ke liye paid/card service chahiye. Aam ghar Wi-Fi / mobile data par aam tor par jud jati hai."></p>
-  </div>
+    <button class="alt big" id="btnCloseRoom" data-en="Close" data-ur="Band karo"></button>
+  </div></div>
   <input class="search" id="callSearch" data-en-ph="🔍 Search calls…" data-ur-ph="🔍 Call dhoondo…" aria-label="Search calls">
   <div class="chips"><button id="chipAll" class="on" data-en="All" data-ur="Saari"></button><button id="chipMissed" data-en="Missed" data-ur="Missed"></button></div>
   <h3 data-en="Call history (this phone only)" data-ur="Call history (sirf is phone par)"></h3>
@@ -137,6 +152,7 @@ h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
     <h2 data-en="🪪 My SignBridge ID" data-ur="🪪 Meri SignBridge ID"></h2>
     <p class="note" data-en="This ID is made on your phone only — there is no server account yet. Share it so people can add you. If you clear app data, a new ID will be made." data-ur="Ye ID sirf tumhare phone par banti hai — abhi server account nahi hai. Logon ko bhejo taake woh tumhein add karein. App data clear kiya to nayi ID banegi."></p>
     <div class="idbox" id="myIdOut">…</div>
+    <p class="note" style="text-align:center" data-en="✅ This ID is saved on this phone — refresh or reopen, it stays the same. QR below always carries this same ID." data-ur="✅ Ye ID is phone par save hai — refresh karo ya dobara kholo, yehi rahegi. Neeche wala QR hamesha yehi ID rakhta hai."></p>
     <div id="qrBox"></div>
     <div class="row">
       <button class="alt" id="btnCopyId" data-en="📋 Copy ID" data-ur="📋 ID copy karo"></button>
@@ -365,8 +381,18 @@ function genId(){
   const s = [...buf].map(b=>ID_CHARS[b % ID_CHARS.length]).join("");
   return "SB-" + s.slice(0,4) + "-" + s.slice(4,8);
 }
-let myId = store.get("my-id");
-if(!myId || !/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(myId)){ myId = genId(); store.set("my-id", myId); }
+// ID persistence: do copy (my-id + my-id-backup), likhne ke baad read-back verify.
+// Refresh/restart par wohi ID milegi; sirf app data clear karne par nayi banegi.
+function loadMyId(){
+  const ok = v => v && /^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v);
+  let id = store.get("my-id");
+  if(!ok(id)) id = store.get("my-id-backup");
+  if(!ok(id)){ id = genId(); }
+  store.set("my-id", id); store.set("my-id-backup", id);
+  if(store.get("my-id") !== id) store.set("my-id-backup", id); // storage kamzor ho to doosri copy
+  return id;
+}
+let myId = loadMyId();
 let myName = store.get("my-name") || "";
 function normId(v){ return String(v||"").trim().toUpperCase().replace(/\s+/g,""); }
 function validId(v){ return /^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normId(v)); }
@@ -695,8 +721,11 @@ function renderMsgs(){
   const list = $("msgList"); list.innerHTML = "";
   if(!openContact) return;
   const q = ($("msgSearch").value||"").trim().toLowerCase();
+  let lastDay = "";
   (chats[openContact.id]||[]).forEach(m=>{
     if(q && !(m.text||"").toLowerCase().includes(q)) return;
+    const day = fmtDay(m.ts);
+    if(day !== lastDay){ lastDay = day; const s=document.createElement("div"); s.className="datesep"; s.textContent=day; list.appendChild(s); }
     const d = document.createElement("div");
     d.className = "msg" + (m.mine ? " me" : "");
     let body = "";
@@ -1240,20 +1269,34 @@ function randCode(){
   const buf = new Uint8Array(6); crypto.getRandomValues(buf);
   return [...buf].map(b=>ID_CHARS[b % ID_CHARS.length]).join("");
 }
+
+// Room invitation modal (personal ID QR se alag, arzi)
+function makeRoomQr(code){
+  const box=$("roomQrBox"); box.innerHTML="";
+  const draw=()=>{ try{ new QRCode(box,{text:"SignBridge room code: "+code,width:180,height:180,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ box.textContent=code; } };
+  if(window.QRCode){ draw(); return; }
+  const s=document.createElement("script");
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  s.onload=draw; s.onerror=()=>{ box.textContent=code; };
+  document.head.appendChild(s);
+}
+$("btnOpenRoom").onclick=()=>{ $("roomModal").classList.add("on"); const c=$("roomCodeIn").value.trim().toUpperCase(); if(/^[A-Z0-9]{4,8}$/.test(c)) makeRoomQr(c); };
+$("btnCloseRoom").onclick=()=>$("roomModal").classList.remove("on");
+$("roomCodeIn").addEventListener("input",()=>{ const c=$("roomCodeIn").value.trim().toUpperCase(); if(/^[A-Z0-9]{4,8}$/.test(c)) makeRoomQr(c); });
 $("btnCreateRoom").onclick = ()=>{
   let code = $("roomCodeIn").value.trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(code)){ code = randCode(); $("roomCodeIn").value = code; }
-  startManualCall(code, false, false);
+  makeRoomQr(code); $("roomModal").classList.remove("on"); startManualCall(code, false, false);
 };
 $("btnAudioRoom").onclick = ()=>{
   let code = $("roomCodeIn").value.trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(code)){ code = randCode(); $("roomCodeIn").value = code; }
-  startManualCall(code, true, false);
+  makeRoomQr(code); $("roomModal").classList.remove("on"); startManualCall(code, true, false);
 };
 $("btnJoinRoom").onclick = ()=>{
   const code = $("roomCodeIn").value.trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(code)){ alert(t("Write the room code first.","Pehle room code likho.")); return; }
-  startManualCall(code, false, true);
+  makeRoomQr(code); $("roomModal").classList.remove("on"); startManualCall(code, false, true);
 };
 </script>
 <script>
