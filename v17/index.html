@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.18</title>
+<title>SignBridge Counter v17.19</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.18</span>
+  <span id="versionBadge" class="badge version">v17.19</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -215,7 +215,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1718"></script>
+<script src="config.js?v=1719"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1294,10 +1294,11 @@ async function startCall(code,audioOnly){
   try{ await getCallMedia(); }
   catch(e){ callStatus("Camera/mic permission denied. Allow it in browser settings, then try again.","Camera/mic ki ijazat nahi mili. Browser settings mein ijazat do, phir try karo."); return; }
   setCallControls(true);
-  const ice=[
-    {urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
-    {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}
-  ];
+  const ice=[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
+  try{
+    const tr=await fetch((CFG.proxyBaseUrl||"")+"/turn-credentials");
+    if(tr.ok){ const tj=await tr.json(); (tj.iceServers||[]).forEach(s=>ice.push(s)); }
+  }catch(e){}
   if(CFG.turnUrl) ice.push({urls:CFG.turnUrl,username:CFG.turnUsername||"",credential:CFG.turnCredential||""});
   callPC=new RTCPeerConnection({iceServers:ice});
   callStream.getTracks().forEach(t=>callPC.addTrack(t,callStream));
@@ -1421,18 +1422,24 @@ $("btnCallTest").onclick=async()=>{
     out.push("Signaling server: "+(j.ok?"PASS":"FAIL"));
   }catch(e){ out.push("Signaling server: FAIL"); }
   show();
-  const pc=new RTCPeerConnection({iceServers:[
-    {urls:["stun:stun.l.google.com:19302"]},
-    {urls:["turn:openrelay.metered.ca:443"],username:"openrelayproject",credential:"openrelayproject"}
-  ]});
+  const testIce=[{urls:["stun:stun.l.google.com:19302"]}];
+  let turnState="not configured";
+  try{
+    const tr=await fetch((CFG.proxyBaseUrl||"")+"/turn-credentials");
+    if(tr.ok){ const tj=await tr.json(); (tj.iceServers||[]).forEach(s=>testIce.push(s)); turnState="credentials mil gaye"; }
+    else turnState="server jawab "+tr.status+" (TURN key abhi set nahi)";
+  }catch(e){ turnState="server tak nahi pahuncha"; }
+  out.push("TURN setup: "+turnState); show();
+  const pc=new RTCPeerConnection({iceServers:testIce});
   pc.createDataChannel("t");
   const kinds=new Set();
   pc.onicecandidate=e=>{ if(e.candidate) kinds.add(e.candidate.type); };
   await pc.setLocalDescription(await pc.createOffer());
   await new Promise(res=>{ const t=setTimeout(res,6000);
     pc.onicegatheringstatechange=()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); res(); } }; });
+  out.push("ICE types mile: "+([...kinds].join(", ")||"koi nahi"));
   out.push("STUN (srflx): "+(kinds.has("srflx")?"PASS":"FAIL"));
-  out.push("TURN relay: "+(kinds.has("relay")?"PASS":"FAIL"));
+  out.push("TURN relay: "+(kinds.has("relay")?"PASS":"FAIL — relay candidate nahi aaya"));
   out.push("Offer banana: PASS");
   out.push("Do phone wali call: NOT TESTED (doosra phone chahiye)");
   pc.close(); show();
