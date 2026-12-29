@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.9</title>
+<title>SignBridge Counter v17.10</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.9</span>
+  <span id="versionBadge" class="badge version">v17.10</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -174,7 +174,7 @@ video{pointer-events:auto}
     <button class="big alt" id="btnCaptions" data-en="💬 Live captions ON/OFF" data-ur="💬 Live captions ON/OFF"></button>
     <button class="big alt" id="btnReplayVoice" data-en="🔊 Replay voice" data-ur="🔊 Awaz dobara sunao"></button>
   </div>
-  <textarea id="callMsgIn" maxlength="300" placeholder="Type a reply… / Jawab likho…"></textarea>
+  <textarea id="callMsgIn" maxlength="300" placeholder="Type a reply…"></textarea>
   <div class="grid">
     <button class="big go" id="btnSendMsg" data-en="✉ Send + speak" data-ur="✉ Bhejo + awaz"></button>
     <button class="big alt" id="btnCallAvatar" data-en="🧑 Avatar reply" data-ur="🧑 Avatar jawab"></button>
@@ -204,7 +204,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=179"></script>
+<script src="config.js?v=1710"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -315,6 +315,7 @@ function applyLang(){
   $("langEn").classList.toggle("on", lang==="en");
   $("langUr").classList.toggle("on", lang==="ur");
   $("textIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
+  if($("callMsgIn")) $("callMsgIn").placeholder = lang==="ur" ? "Jawab likho…" : "Type a reply…";
   const liveMode = !!(window.SIGNBRIDGE_CONFIG && SIGNBRIDGE_CONFIG.proxyBaseUrl);
   $("foot").textContent = lang==="ur"
     ? (liveMode
@@ -324,6 +325,7 @@ function applyLang(){
       ? "SignBridge Counter — for American Sign Language (ASL). In live mode the Sign-Speak IRIS 5 API runs through a proxy, the API key never lives in this page."
       : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; live mode is needed for real translation.");
   renderPresets();
+  if(typeof renderHistory==="function") renderHistory();
   store.set("sb-lang", lang);
 }
 function renderPresets(){
@@ -1207,7 +1209,7 @@ let callReconnectTimer=null, callEndedByMe=false, qrScanStream=null;
 const EMERGENCY=[["Help me","Meri madad karo"],["Call emergency services","Emergency ko call karo"],["I need assistance","Mujhe madad chahiye"],["I cannot hear you","Main sun nahi sakta"],["Please type your message","Apna message likh kar bhejein"],["Please speak slowly","Ahista bolein"],["I need a doctor","Mujhe doctor chahiye"]];
 function callStatus(en,ur){ const el=$("callStatus"); el.textContent = lang==="ur" ? (ur||en) : en; }
 function setCallControls(on){
-  ["btnMute","btnCamOff","btnFlipCam","btnEndCall"].forEach(id=>{ $(id).disabled=!on; });
+  ["btnMute","btnCamOff","btnFlipCam","btnEndCall","btnSendMsg","btnReplayVoice","btnCallAvatar","btnCallTranslate"].forEach(id=>{ const b=$(id); if(b) b.disabled=!on; });
 }
 function showCallTab(){
   $("panelSign").classList.add("hidden"); $("panelText").classList.add("hidden");
