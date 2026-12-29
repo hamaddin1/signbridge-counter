@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.14</title>
+<title>SignBridge Counter v17.15</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.14</span>
+  <span id="versionBadge" class="badge version">v17.15</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -171,6 +171,7 @@ video{pointer-events:auto}
     </div>
   </div>
   <video id="qrScanVideo" class="hidden" playsinline muted></video>
+  <button class="big rec hidden" id="btnCloseScan" data-en="✖ Close camera" data-ur="✖ Camera band karo"></button>
   <h3 data-en="In-call translation (ASL only, not PSL)" data-ur="Call mein tarjuma (sirf ASL, PSL nahi)"></h3>
   <p class="note" data-en="Sign in front of camera, tap Translate: 5-second clip is read by Sign-Speak AI, text + voice go to both phones. Supported language is American Sign Language." data-ur="Camera ke saamne ishaara karo, Tarjuma dabao: 5 second clip Sign-Speak AI parhega, text + awaz dono phone par jayegi. Ye American Sign Language hai."></p>
   <button class="big go" id="btnCallTranslate" data-en="🤟 Translate my sign (5s)" data-ur="🤟 Mera ishaara tarjuma karo (5s)"></button>
@@ -208,7 +209,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1714"></script>
+<script src="config.js?v=1715"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1413,7 +1414,7 @@ $("btnScanQr").onclick=async()=>{
   if(!("BarcodeDetector" in window)){ callStatus("QR scan not supported in this browser. Type the code or open the invite link.","Is browser mein QR scan nahi hai. Code likho ya invite link kholo."); return; }
   try{
     qrScanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
-    const v=$("qrScanVideo"); v.srcObject=qrScanStream; v.classList.remove("hidden"); await v.play();
+    const v=$("qrScanVideo"); v.srcObject=qrScanStream; v.classList.remove("hidden"); $("btnCloseScan").classList.remove("hidden"); await v.play();
     const det=new BarcodeDetector({formats:["qr_code"]});
     callStatus("Point camera at QR code…","Camera QR par rakho…");
     const tick=async()=>{
@@ -1429,7 +1430,8 @@ $("btnScanQr").onclick=async()=>{
     }; tick();
   }catch(e){ callStatus("Camera permission denied for QR scan.","QR scan ke liye camera ki ijazat nahi mili."); }
 };
-function stopQrScan(){ if(qrScanStream){ qrScanStream.getTracks().forEach(t=>t.stop()); qrScanStream=null; } $("qrScanVideo").classList.add("hidden"); }
+function stopQrScan(){ if(qrScanStream){ qrScanStream.getTracks().forEach(t=>t.stop()); qrScanStream=null; } $("qrScanVideo").classList.add("hidden"); $("btnCloseScan").classList.add("hidden"); }
+$("btnCloseScan").onclick=()=>{ stopQrScan(); callStatus("Camera closed.","Camera band ho gaya."); };
 // --- Call controls ---
 $("btnMute").onclick=()=>{
   if(!callStream){ callStatus("Start a call first.","Pehle call shuru karo."); return; }
