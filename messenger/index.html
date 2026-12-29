@@ -5,46 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SignBridge Messenger</title>
 <style>
-:root{--bg:#07141d;--card:#0e2231;--card2:#14304a;--ink:#eaf6f7;--mut:#93b3c4;--acc:#14b8a6;--acc2:#f5b301;--red:#e5484d;--line:#1e4258;--head:rgba(7,20,29,.96);--field:#0a1c29;--me:#0f766e}
-body.light{--bg:#e9f2f4;--card:#ffffff;--card2:#dcebee;--ink:#0d2431;--mut:#56707f;--line:#bfd6de;--head:rgba(255,255,255,.96);--field:#f4f9fa;--me:#99e5da}
+:root{--bg:#06121b;--surface:#0b1e2c;--card:#0e2436;--card2:#16334c;--ink:#eef8f9;--mut:#94b4c6;--acc:#14b8a6;--acc-d:#0f766e;--acc2:#f5b301;--red:#e5484d;--line:#1b3a50;--head:rgba(6,18,27,.97);--field:#0a1c29;--me:#0d6e63;--nav-h:68px}
+body.light{--bg:#edf4f6;--surface:#ffffff;--card:#ffffff;--card2:#dcebee;--ink:#0d2431;--mut:#56707f;--line:#c8dde5;--head:rgba(255,255,255,.97);--field:#f2f8f9;--me:#8fe0d2}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
-header{position:sticky;top:0;z-index:20;background:var(--head);padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#14b8a6,#0369a1);display:flex;align-items:center;justify-content:center;font-size:22px}
-h1{font-size:19px;margin:0} .sub{color:var(--mut);font-size:12px}
-.badge{background:var(--acc2);color:#111;font-weight:800;font-size:11px;border-radius:99px;padding:2px 8px}
-main{padding:14px;max-width:640px;margin:0 auto}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);min-height:100dvh}
+header{position:sticky;top:0;z-index:20;background:var(--head);backdrop-filter:blur(10px);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#14b8a6,#0369a1);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto}
+h1{font-size:17px;margin:0;line-height:1.15} .sub{color:var(--mut);font-size:11.5px}
+.badge{background:var(--acc2);color:#111;font-weight:800;font-size:11px;border-radius:99px;padding:2px 8px;flex:0 0 auto}
+main{padding:12px 12px 4px;max-width:560px;margin:0 auto;width:100%}
 .view{display:none}.view.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.note{color:var(--mut);font-size:13px;line-height:1.5}
-.warn{background:#3a2b07;border:1px solid #8a6d1a;color:#ffe1a1;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin-bottom:12px}
-button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 14px;background:var(--card2);color:var(--ink);font-weight:700;min-height:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.note{color:var(--mut);font-size:13px;line-height:1.55}
+.warn{background:#3a2b07;border:1px solid #8a6d1a;color:#ffe1a1;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:12px}
+.infostrip{display:flex;gap:8px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--mut);margin-bottom:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 14px;background:var(--card2);color:var(--ink);font-weight:700;min-height:48px}
 button:disabled{opacity:.45}
-.go{background:var(--acc);color:#06280f}.alt{background:#24365c}.danger{background:var(--red);color:#fff}.gold{background:var(--acc2);color:#111}
-.big{width:100%;margin-top:10px;font-size:16px}
-.row{display:flex;gap:10px}.row>*{flex:1}
-input,textarea{width:100%;background:var(--field);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:13px;font:inherit;margin-top:8px}
-.idbox{font-size:24px;font-weight:900;letter-spacing:1px;text-align:center;background:var(--field);border:2px dashed var(--line);border-radius:14px;padding:14px;word-break:break-all}
+.go{background:var(--acc);color:#04211d}.alt{background:var(--card2)}.danger{background:var(--red);color:#fff}.gold{background:var(--acc2);color:#111}
+.big{width:100%;margin-top:10px;font-size:15.5px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+input,textarea{width:100%;background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:13px;font:inherit;margin-top:8px}
+.idbox{font-size:23px;font-weight:900;letter-spacing:1px;text-align:center;background:var(--field);border:2px dashed var(--acc-d);border-radius:14px;padding:14px;word-break:break-all}
 #qrBox{background:#fff;padding:12px;border-radius:14px;margin:12px auto;text-align:center;color:#111;width:fit-content;min-height:60px}
-.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
-.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#22c55e);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:0 0 auto}
-.grow{flex:1;min-width:0}.name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iconbtn{width:48px;height:48px;padding:0;font-size:20px;flex:0 0 auto}
-.unread{background:var(--acc);color:#06280f;font-weight:900;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:12px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--field);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:transparent;color:var(--mut);font-size:11px;padding:6px 2px;min-height:56px;border-radius:12px}
-nav button .ic{display:block;font-size:21px;margin-bottom:2px}
-nav button.on{color:var(--ink);background:var(--card2)}
-.overlay{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
+/* Messenger list rows: flat, divider, big avatar */
+.listbox{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.item{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:transparent}
+.item:last-child{border-bottom:0}
+.item:active{background:var(--card2)}
+.avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#22c55e);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;flex:0 0 auto;color:#fff}
+.grow{flex:1;min-width:0}.name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.iconbtn{width:46px;height:46px;min-height:46px;padding:0;font-size:19px;flex:0 0 auto;border-radius:50%}
+.unread{background:var(--acc);color:#04211d;font-weight:900;border-radius:99px;min-width:23px;height:23px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:12px}
+.rowtime{font-size:11.5px;color:var(--mut)}
+.rowright{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
+.mini{width:36px;height:36px;min-height:36px;padding:0;font-size:16px;border-radius:50%}
+.callacts{display:flex;gap:6px;flex:0 0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--head);border-top:1px solid var(--line);display:flex;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:4px 2px env(safe-area-inset-bottom)}
+nav button{flex:1 1 0;min-width:0;background:transparent;color:var(--mut);font-size:10.5px;font-weight:700;padding:4px 1px;min-height:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;overflow:hidden}
+nav button .ic{font-size:21px;line-height:1}
+nav button .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+nav button.on{color:#04211d;background:var(--acc)}
+.overlay{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;height:100dvh}
 .overlay.on{display:flex}
-.ovhead{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);background:var(--field)}
-#msgList{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.45;word-break:break-word;background:var(--card2);align-self:flex-start;border-bottom-left-radius:4px}
-.msg.me{background:var(--me);align-self:flex-end;border-bottom-left-radius:16px;border-bottom-right-radius:4px}
-.msg .meta{display:block;font-size:11px;color:var(--mut);margin-top:4px}
-.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--field)}
-.composer input{margin:0;flex:1}.composer button{flex:0 0 auto}
+.ovhead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--head)}
+.ovhead .avatar{width:44px;height:44px;font-size:18px}
+#msgList{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:7px;background:radial-gradient(600px 300px at 50% -50px,rgba(20,184,166,.13),transparent)}
+.msg{max-width:82%;padding:9px 12px;border-radius:17px;line-height:1.45;word-break:break-word;background:var(--card2);align-self:flex-start;border-bottom-left-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:15px}
+.msg.me{background:var(--me);align-self:flex-end;border-bottom-left-radius:17px;border-bottom-right-radius:5px}
+.msg .meta{display:block;font-size:11px;color:var(--mut);margin-top:3px;text-align:right}
+.msg.me .meta{color:rgba(255,255,255,.75)}
+.datesep{align-self:center;background:var(--card2);color:var(--mut);font-size:11px;font-weight:800;border-radius:99px;padding:4px 12px;margin:7px 0}
+.composer{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--head);align-items:center}
+.composer input{margin:0;flex:1;min-width:0;border-radius:99px;padding:12px 16px}
+.composer button{flex:0 0 auto;border-radius:99px;min-height:46px}
 #callView{background:#05080f}
 #remoteVideo{width:100%;flex:1;object-fit:cover;background:#000;min-height:0}
 #localVideo{position:absolute;right:14px;top:76px;width:104px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:2px solid var(--line);background:#111;transform:scaleX(-1)}
@@ -56,24 +71,21 @@ video.ai{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-rad
 .phrase{text-align:left;line-height:1.35}.phrase small{display:block;color:var(--mut);font-weight:400}
 .hidden{display:none!important}
 .langrow button.on{background:var(--acc2);color:#111}
-h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
-
+h2{margin:4px 0 10px;font-size:17px}h3{margin:14px 2px 8px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .search{margin:0 0 12px;border-radius:99px}
-.rowtime{font-size:11px;color:var(--mut);text-align:right}
-.rowright{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
-.mini{width:40px;height:40px;min-height:40px;padding:0;font-size:17px;border-radius:50%}
 .chips{display:flex;gap:8px;margin-bottom:12px}.chips button{flex:1}.chips button.on{background:var(--acc);color:#04211d}
-.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cgrid .item{flex-direction:column;text-align:center;margin:0}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.cgrid .item{flex-direction:column;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.cgrid .item .callacts{justify-content:center}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
-.sheet{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;max-height:88vh;overflow-y:auto}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px;width:100%;max-width:560px;max-height:88dvh;overflow-y:auto}
 .sheet .big{text-align:left}
-.quote{border-left:3px solid var(--acc2);background:rgba(0,0,0,.18);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:6px;opacity:.92}
+.quote{border-left:3px solid var(--acc2);background:rgba(0,0,0,.18);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:6px;opacity:.92;display:block}
 .msg img{max-width:100%;border-radius:12px;display:block}
 .msg audio{width:230px;max-width:100%}
 .msg .acts{display:block;margin-top:5px}
-.msg .acts button{min-height:34px;padding:4px 10px;font-size:12px;border-radius:99px;background:rgba(0,0,0,.22);color:inherit}
+.msg .acts button{min-height:32px;padding:3px 10px;font-size:12px;border-radius:99px;background:rgba(0,0,0,.22);color:inherit}
 #replyBar{display:none;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);background:var(--field);font-size:13px}
 #replyBar.on{display:flex}
 #emojiBox{display:none;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px;border-top:1px solid var(--line);background:var(--field)}
@@ -85,30 +97,25 @@ h2{margin:4px 0 10px;font-size:18px}h3{margin:16px 0 6px}
 .tgl::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mut);transition:.18s}
 .tgl.on{background:var(--acc)}.tgl.on::after{left:28px;background:#fff}
 .dirico{font-size:15px}
-.fab{position:fixed;right:18px;bottom:96px;z-index:25;width:60px;height:60px;border-radius:50%;font-size:27px;background:var(--acc);color:#04211d;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.fab{position:fixed;right:18px;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);z-index:25;width:60px;height:60px;min-height:60px;border-radius:50%;font-size:27px;background:var(--acc);color:#04211d;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .secbtn{width:100%;text-align:left;margin-bottom:10px}
-
-.datesep{align-self:center;background:var(--card2);color:var(--mut);font-size:11px;font-weight:800;border-radius:99px;padding:4px 12px;margin:6px 0}
-header{backdrop-filter:blur(10px)}
-.item{box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.msg{box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:15px}
-.composer input{border-radius:99px;padding:13px 16px}
-.composer button{border-radius:99px}
-nav button.on{color:#04211d;background:var(--acc)}
-h1{letter-spacing:.2px} .name{font-size:16px}
-#msgList{background:radial-gradient(600px 300px at 50% -50px,rgba(20,184,166,.14),transparent)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.quick button{min-height:64px;font-size:15px;border-radius:18px}
+.setsec{margin-bottom:12px}
+.setsec>h3{margin-top:4px}
+.emptybox{text-align:center;padding:26px 16px;color:var(--mut);font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">🤟</div>
-  <div class="grow"><h1>SignBridge Messenger</h1><div class="sub" data-en="Chat, call and sign language — one app" data-ur="Chat, call aur ishaaron ki zuban — ek app"></div></div>
-  <span class="badge">Phase 2.1</span>
+  <div class="grow"><h1 id="screenTitle">SignBridge Messenger</h1><div class="sub" data-en="Chat, call and sign language — one app" data-ur="Chat, call aur ishaaron ki zuban — ek app"></div></div>
+  <span class="badge">Phase 2.2</span>
 </header>
 <main>
 <!-- CHATS -->
 <section id="viewChats" class="view on">
-  <div class="warn" data-en="Honest note: messages and calls work only when BOTH phones have this app open at the same time. There is no server account or push notification yet, so nothing arrives while the app is closed." data-ur="Seedhi baat: message aur call sirf tab chalte hain jab DONO phone par ye app khuli ho. Abhi server account ya push notification nahi hai, app band ho to kuch nahi aata."></div>
+  <div class="infostrip"><span>ℹ️</span><span data-en="Honest note: messages and calls work only when BOTH phones have this app open at the same time. There is no server account or push notification yet, so nothing arrives while the app is closed." data-ur="Seedhi baat: message aur call sirf tab chalte hain jab DONO phone par ye app khuli ho. Abhi server account ya push notification nahi hai, app band ho to kuch nahi aata."></span></div>
   <div class="row">
     <button class="alt" id="btnGroups">👥 <span data-en="Groups" data-ur="Groups"></span></button>
     <button class="alt" id="btnChannels">📣 <span data-en="Channels" data-ur="Channels"></span></button>
@@ -123,6 +130,11 @@ h1{letter-spacing:.2px} .name{font-size:16px}
 
 <!-- CALLS -->
 <section id="viewCalls" class="view">
+  <div class="quick">
+    <button class="go" id="btnQuickAudio" data-en="🎧 Audio call" data-ur="🎧 Awaz wali call"></button>
+    <button class="go" id="btnQuickVideo" data-en="📹 Video call" data-ur="📹 Video call"></button>
+  </div>
+  <p class="note" data-en="Pick a contact to call, or use a room invitation below." data-ur="Call ke liye contact chuno, ya neeche room invitation use karo."></p>
   <button class="alt big" id="btnOpenRoom" data-en="🔗 Call invitation / room code (advanced)" data-ur="🔗 Call invitation / room code (advanced)"></button>
   <div class="modal" id="roomModal"><div class="sheet">
     <h2 data-en="🔗 Call invitation / diagnostics" data-ur="🔗 Call invitation / diagnostics"></h2>
@@ -158,6 +170,12 @@ h1{letter-spacing:.2px} .name{font-size:16px}
       <button class="alt" id="btnCopyId" data-en="📋 Copy ID" data-ur="📋 ID copy karo"></button>
       <button class="alt" id="btnShareId" data-en="↗ Share ID" data-ur="↗ ID bhejo"></button>
     </div>
+    <p class="note" data-en="⚠ If browser storage / app data is cleared, this ID is lost and a new one is made — contacts will need the new ID. Save a recovery copy:" data-ur="⚠ Agar browser storage / app data clear ho gaya to ye ID kho jayegi aur nayi banegi — contacts ko nayi ID deni hogi. Recovery copy save kar lo:"></p>
+    <div class="row">
+      <button class="alt" id="btnExportId" data-en="💾 Copy recovery text" data-ur="💾 Recovery text copy karo"></button>
+    </div>
+    <input id="importIdIn" maxlength="60" autocomplete="off" data-en-ph="Paste saved ID to restore…" data-ur-ph="Save ki hui ID yahan daalo…" aria-label="Restore ID" style="text-transform:uppercase">
+    <button class="alt big" id="btnImportId" data-en="♻ Restore this ID on this phone" data-ur="♻ Ye ID is phone par wapas lao"></button>
     <div class="status" id="contactStatus"></div>
   </div>
   <div class="modal" id="addModal"><div class="sheet">
@@ -227,7 +245,7 @@ h1{letter-spacing:.2px} .name{font-size:16px}
     <button class="alt big" id="btnNotifPerm" data-en="Allow browser notifications" data-ur="Browser notification ki ijazat do"></button>
   </div>
   <div class="card">
-    <h2 data-en="🛡 Privacy controls (this phone)" data-ur="🛡 Privacy controls (is phone par)"></h2>
+    <h2 data-en="🛡 Privacy & security (this phone)" data-ur="🛡 Privacy controls (is phone par)"></h2>
     <div class="switchrow"><div class="grow"><div class="name" data-en="Read receipts" data-ur="Read receipt (parha gaya)"></div><div class="small" data-en="Only sent while both are online. Local setting." data-ur="Sirf jab dono online hon tab jata hai. Local setting hai."></div></div><button class="tgl" id="tglRead" aria-label="Read receipts"></button></div>
     <div class="switchrow"><div class="grow"><div class="name" data-en="Typing indicator" data-ur="Typing dikhao"></div><div class="small" data-en="Shows 'typing…' to the other person while online." data-ur="Online ho to doosray ko 'typing…' dikhta hai."></div></div><button class="tgl" id="tglTyping" aria-label="Typing indicator"></button></div>
     <div class="switchrow"><div class="grow"><div class="name" data-en="Last seen" data-ur="Last seen"></div><div class="small" data-en="Shares your last-seen time only with the chat you open. Local setting." data-ur="Last seen sirf usi chat mein jata hai jo tum kholo. Local setting hai."></div></div><button class="tgl" id="tglLastSeen" aria-label="Last seen"></button></div>
@@ -345,11 +363,11 @@ h1{letter-spacing:.2px} .name{font-size:16px}
 </div>
 
 <nav id="bottomNav">
-  <button data-view="Chats" class="on"><span class="ic">💬</span><span data-en="Chats" data-ur="Chats"></span></button>
-  <button data-view="Calls"><span class="ic">📞</span><span data-en="Calls" data-ur="Calls"></span></button>
-  <button data-view="Contacts"><span class="ic">👤</span><span data-en="Contacts" data-ur="Contacts"></span></button>
-  <button data-view="AI"><span class="ic">🤟</span><span data-en="SignBridge AI" data-ur="SignBridge AI"></span></button>
-  <button data-view="Settings"><span class="ic">⚙️</span><span data-en="Settings" data-ur="Settings"></span></button>
+  <button data-view="Chats" class="on"><span class="ic">💬</span><span class="lb" data-en="Chats" data-ur="Chats"></span></button>
+  <button data-view="Calls"><span class="ic">📞</span><span class="lb" data-en="Calls" data-ur="Calls"></span></button>
+  <button data-view="Contacts"><span class="ic">👤</span><span class="lb" data-en="Contacts" data-ur="Contacts"></span></button>
+  <button data-view="AI"><span class="ic">🤟</span><span class="lb" data-en="SignBridge AI" data-ur="SignBridge AI"></span></button>
+  <button data-view="Settings"><span class="ic">⚙️</span><span class="lb" data-en="Settings" data-ur="Settings"></span></button>
 </nav>
 <script>
 "use strict";
@@ -447,12 +465,15 @@ function contactById(id){ return contacts.find(c=>c.id===normId(id)) || null; }
 function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fmtTime(ts){ try{ return new Date(ts).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
 // ---------- Navigation ----------
-document.querySelectorAll("#bottomNav button").forEach(b=>{
-  b.onclick = ()=>{
-    document.querySelectorAll("#bottomNav button").forEach(x=>x.classList.toggle("on", x===b));
-    ["Chats","Calls","Contacts","AI","Settings"].forEach(v=>$("view"+v).classList.toggle("on", v===b.dataset.view));
-  };
-});
+const SCREEN_TITLES = {Chats:["Chats","Chats"],Calls:["Calls","Calls"],Contacts:["Contacts","Contacts"],AI:["SignBridge AI","SignBridge AI"],Settings:["Settings","Settings"]};
+function showView(v){
+  document.querySelectorAll("#bottomNav button").forEach(x=>x.classList.toggle("on", x.dataset.view===v));
+  ["Chats","Calls","Contacts","AI","Settings"].forEach(x=>$("view"+x).classList.toggle("on", x===v));
+  $("screenTitle").textContent = t(SCREEN_TITLES[v][0], SCREEN_TITLES[v][1]);
+  $("btnFab").style.display = v==="Chats" ? "" : "none";
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#bottomNav button").forEach(b=>{ b.onclick = ()=>showView(b.dataset.view); });
 // ---------- Honest placeholders ----------
 const PLACEHOLDERS = [
   ["👥 Groups", "Groups abhi nahi chalte — backend chahiye: server par group, members, admin aur message history save honi hai. Relay sirf 2 bandon ko jodta hai, group call bhi is se nahi ho sakti. Abhi sirf 1-1 chat/call asal hai.", "Group chat does not exist yet. It needs a server backend to store groups and members. Phase 1 has 1-to-1 chat/call only."],
@@ -499,7 +520,7 @@ function renderContacts(){
   $("myIdSettings").textContent = myId;
   const q = ($("contactSearch").value||"").trim().toLowerCase();
   const list = $("contactList"); list.innerHTML = "";
-  list.className = contactGrid ? "cgrid" : "";
+  list.className = contactGrid ? "cgrid" : "listbox";
   contacts.filter(c=>!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)).forEach(c=>{
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = '<div class="avatar" style="background:'+avatarColor(c.name)+'">'+esc((c.name||"?").slice(0,1).toUpperCase())+'</div>'+
@@ -508,6 +529,8 @@ function renderContacts(){
     d.querySelector(".grow").onclick = ()=>openProfile(c);
     const bChat = document.createElement("button"); bChat.className="iconbtn go"; bChat.textContent="💬"; bChat.setAttribute("aria-label","Chat");
     bChat.onclick = ()=>openChat(c);
+    const bAud = document.createElement("button"); bAud.className="iconbtn alt"; bAud.textContent="🎧"; bAud.setAttribute("aria-label","Audio call");
+    bAud.onclick = ()=>{ openChat(c); startOutgoingCall(true); };
     const bVid = document.createElement("button"); bVid.className="iconbtn alt"; bVid.textContent="📹"; bVid.setAttribute("aria-label","Video call");
     bVid.onclick = ()=>{ openChat(c); startOutgoingCall(false); };
     const bDel = document.createElement("button"); bDel.className="iconbtn alt"; bDel.textContent="🗑"; bDel.setAttribute("aria-label","Delete contact");
@@ -515,14 +538,14 @@ function renderContacts(){
       if(!confirm(t("Delete this contact from this phone?","Ye contact is phone se mita dein?"))) return;
       contacts = contacts.filter(x=>x.id!==c.id); saveAll(); renderAll();
     };
-    d.append(bChat,bVid,bDel); list.appendChild(d);
+    d.append(bChat,bAud,bVid,bDel); list.appendChild(d);
   });
 }
 $("contactSearch").addEventListener("input", renderContacts);
 $("btnGridToggle").onclick = ()=>{ contactGrid=!contactGrid; store.set("contact-grid", contactGrid?"1":"0"); renderContacts(); };
 $("btnOpenAdd").onclick = ()=>$("addModal").classList.add("on");
 $("btnCloseAdd").onclick = ()=>{ $("addModal").classList.remove("on"); stopQrScan(); };
-$("btnFab").onclick = ()=>{ document.querySelector('[data-view="Contacts"]').click(); $("addModal").classList.add("on"); };
+$("btnFab").onclick = ()=>{ showView("Contacts"); $("addModal").classList.add("on"); };
 let profContact = null;
 function openProfile(c){
   profContact = c;
@@ -616,9 +639,14 @@ function chatRow(c){
     '<div class="grow"><div class="name">'+(m.pinned?"📌 ":"")+esc(c.name)+(m.muted?" 🔇":"")+'</div><div class="small">'+esc(preview)+'</div></div>'+
     '<div class="rowright">'+(last?'<span class="rowtime">'+fmtDay(last.ts)+'</span>':'')+
     (unread[c.id] ? '<span class="unread">'+unread[c.id]+'</span>' : '')+'</div>';
+  const acts = document.createElement("div"); acts.className="callacts";
+  const bA = document.createElement("button"); bA.className="mini alt"; bA.textContent="🎧"; bA.setAttribute("aria-label","Audio call");
+  bA.onclick = e=>{ e.stopPropagation(); openChat(c); startOutgoingCall(true); };
+  const bV = document.createElement("button"); bV.className="mini go"; bV.textContent="📹"; bV.setAttribute("aria-label","Video call");
+  bV.onclick = e=>{ e.stopPropagation(); openChat(c); startOutgoingCall(false); };
   const b = document.createElement("button"); b.className="mini alt"; b.textContent="⋯"; b.setAttribute("aria-label","Chat options");
   b.onclick = e=>{ e.stopPropagation(); openChatActions(c); };
-  d.appendChild(b);
+  acts.append(bA,bV,b); d.appendChild(acts);
   d.onclick = ()=>openChat(c);
   return d;
 }
@@ -633,13 +661,13 @@ function renderChats(){
     const la = (chats[a.id]||[]).slice(-1)[0], lb = (chats[b.id]||[]).slice(-1)[0];
     return ((lb&&lb.ts)||0) - ((la&&la.ts)||0);
   });
-  const list = $("chatList"); list.innerHTML = "";
+  const list = $("chatList"); list.innerHTML = ""; list.className = "listbox";
   $("chatEmpty").style.display = contacts.length ? "none" : "";
   sorted.filter(c=>!meta(c.id).archived).forEach(c=>list.appendChild(chatRow(c)));
   const arch = sorted.filter(c=>meta(c.id).archived);
   $("btnArchived").classList.toggle("hidden", !arch.length);
   $("btnArchived").textContent = "🗄 " + t("Archived","Archive") + " ("+arch.length+") " + (showArchived?"▲":"▼");
-  const al = $("archivedList"); al.innerHTML = "";
+  const al = $("archivedList"); al.innerHTML = ""; al.className = "listbox";
   al.classList.toggle("hidden", !showArchived);
   if(showArchived) arch.forEach(c=>al.appendChild(chatRow(c)));
 }
@@ -666,7 +694,7 @@ $("caDelete").onclick = ()=>{
 let callFilter = "all";
 function renderCallHistory(){
   const q = ($("callSearch").value||"").trim().toLowerCase();
-  const list = $("callHistory"); list.innerHTML = "";
+  const list = $("callHistory"); list.innerHTML = ""; list.className = "listbox";
   const rows = callHistory.filter(hh=>(callFilter==="all" || hh.dir==="missed") &&
     (!q || hh.name.toLowerCase().includes(q)));
   $("callHistEmpty").style.display = rows.length ? "none" : "";
@@ -675,15 +703,37 @@ function renderCallHistory(){
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = '<div class="avatar" style="background:'+avatarColor(hh.name)+'">'+esc((hh.name||"?").slice(0,1).toUpperCase())+'</div>'+
       '<div class="grow"><div class="name"'+(hh.dir==="missed"?' style="color:var(--red)"':'')+'>'+esc(hh.name)+'</div><div class="small"><span class="dirico">'+dirIco+'</span> '+
-      (hh.kind==="audio"?"🎧":"📹")+" "+esc(fmtDay(hh.when))+" "+esc(fmtTime(hh.when))+' — '+esc(hh.note)+'</div></div>';
+      (hh.kind==="audio"?"🎧":"📹")+" "+esc(fmtDay(hh.when)===fmtTime(hh.when)?fmtTime(hh.when):fmtDay(hh.when)+" "+fmtTime(hh.when))+' — '+esc(hh.note)+'</div></div>';
+    const bc = contacts.find(c=>c.name===hh.name);
+    if(bc){
+      const acts=document.createElement("div"); acts.className="callacts";
+      const bA=document.createElement("button"); bA.className="mini alt"; bA.textContent="🎧"; bA.setAttribute("aria-label","Audio call back");
+      bA.onclick=()=>{ openChat(bc); startOutgoingCall(true); };
+      const bV=document.createElement("button"); bV.className="mini go"; bV.textContent="📹"; bV.setAttribute("aria-label","Video call back");
+      bV.onclick=()=>{ openChat(bc); startOutgoingCall(false); };
+      acts.append(bA,bV); d.appendChild(acts);
+    }
     list.appendChild(d);
   });
 }
 $("callSearch").addEventListener("input", renderCallHistory);
 $("chipAll").onclick = ()=>{ callFilter="all"; $("chipAll").classList.add("on"); $("chipMissed").classList.remove("on"); renderCallHistory(); };
 $("chipMissed").onclick = ()=>{ callFilter="missed"; $("chipMissed").classList.add("on"); $("chipAll").classList.remove("on"); renderCallHistory(); };
+function dedupeHistory(){
+  const seen = new Set(); const out = [];
+  for(const hh of callHistory){
+    const key = [hh.name,hh.kind,hh.dir,Math.round((hh.when||0)/5000)].join("|");
+    if(seen.has(key)) continue;
+    seen.add(key); out.push(hh);
+  }
+  callHistory = out.slice(0,50);
+}
+dedupeHistory();
 function addHistory(name, kind, note, dir){
-  callHistory.unshift({name, kind, when: Date.now(), note, dir: dir||"outgoing"});
+  const now = Date.now();
+  const dup = callHistory.some(hh=>hh.name===name && hh.kind===kind && hh.dir===(dir||"outgoing") && Math.abs(now-(hh.when||0))<5000);
+  if(dup) return;
+  callHistory.unshift({name, kind, when: now, note, dir: dir||"outgoing"});
   callHistory = callHistory.slice(0,50); saveAll(); renderCallHistory();
 }
 function renderAll(){ renderContacts(); renderChats(); renderCallHistory(); renderPlaceholders(); }
@@ -724,7 +774,7 @@ function renderMsgs(){
   let lastDay = "";
   (chats[openContact.id]||[]).forEach(m=>{
     if(q && !(m.text||"").toLowerCase().includes(q)) return;
-    const day = fmtDay(m.ts);
+    const day = new Date(m.ts).toDateString()===new Date().toDateString() ? t("Today","Aaj") : fmtDay(m.ts);
     if(day !== lastDay){ lastDay = day; const s=document.createElement("div"); s.className="datesep"; s.textContent=day; list.appendChild(s); }
     const d = document.createElement("div");
     d.className = "msg" + (m.mine ? " me" : "");
@@ -1252,6 +1302,26 @@ $("btnSpeaker").onclick = async ()=>{
   if(v.setSinkId){ try{ await v.setSinkId(""); callStatus(t("Speaker output set ✓","Speaker lag gaya ✓")); }catch(e){ callStatus(t("Speaker switch not allowed here.","Yahan speaker badalna allowed nahi.")); } }
   else callStatus(t("This browser uses the phone speaker automatically. Use volume buttons.","Ye browser phone speaker khud use karta hai. Volume button use karo."));
 };
+$("btnQuickAudio").onclick = ()=>{ showView("Contacts"); $("contactStatus").textContent = t("Tap 🎧 next to a contact for an audio call.","Audio call ke liye contact ke saath 🎧 dabao."); };
+$("btnQuickVideo").onclick = ()=>{ showView("Contacts"); $("contactStatus").textContent = t("Tap 📹 next to a contact for a video call.","Video call ke liye contact ke saath 📹 dabao."); };
+// ID export / import (asal recovery, sirf is phone par)
+$("btnExportId").onclick = async ()=>{
+  const text = "SignBridge Messenger recovery — My ID: " + myId + " (name: " + (myName||"-") + "). Keep this safe; anyone with this ID can add you.";
+  try{ await navigator.clipboard.writeText(text); $("contactStatus").textContent = t("Recovery text copied ✓ Save it somewhere safe.","Recovery text copy ho gaya ✓ Kahin mehfooz save kar lo."); }
+  catch(e){ $("contactStatus").textContent = text; }
+};
+$("btnImportId").onclick = ()=>{
+  const raw = $("importIdIn").value.toUpperCase();
+  const m = raw.match(/SB-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  if(!m){ $("contactStatus").textContent = t("No valid SignBridge ID found in that text.","Us text mein sahi SignBridge ID nahi mili."); return; }
+  if(m[0] === myId){ $("contactStatus").textContent = t("That is already your ID on this phone ✓","Ye pehle se is phone ki ID hai ✓"); return; }
+  if(!confirm(t("Replace this phone's ID with "+m[0]+"? Contacts/chats stay, but people must use this ID to reach you.","Is phone ki ID "+m[0]+" kar dun? Contacts/chats rahenge, lekin log isi ID se tum tak pohanchaynge."))) return;
+  myId = m[0];
+  store.set("my-id", myId); store.set("my-id-backup", myId);
+  $("importIdIn").value = "";
+  makeQr(myId); renderAll();
+  $("contactStatus").textContent = t("ID restored ✓ QR updated to the same ID.","ID wapas aa gayi ✓ QR bhi isi ID ka ho gaya.");
+};
 // Manual room call (Calls tab)
 async function startManualCall(code, audioOnly, joiner){
   openContact = null;
@@ -1472,7 +1542,7 @@ $("langEn").onclick = ()=>{ lang = "en"; store.set("lang","en"); applyLang(); };
 $("langUr").onclick = ()=>{ lang = "ur"; store.set("lang","ur"); applyLang(); };
 $("btnClearData").onclick = ()=>{
   if(!confirm(t("Delete your ID, contacts, chats and call history from this phone?","Tumhari ID, contacts, chats aur call history is phone se mita dein?"))) return;
-  ["my-id","my-name","contacts","chats","unread","call-history","chat-meta","blocked","last-seen","settings","theme","contact-grid","lang"].forEach(k=>store.del(k));
+  ["my-id","my-id-backup","my-name","contacts","chats","unread","call-history","chat-meta","blocked","last-seen","settings","theme","contact-grid","lang"].forEach(k=>store.del(k));
   location.reload();
 };
 // Theme (asal toggle, is phone par save)
@@ -1518,6 +1588,7 @@ document.addEventListener("visibilitychange", ()=>{
 });
 // ---------- Init ----------
 applyLang();
+showView("Chats");
 makeQr(myId);
 fetch(PROXY + "/health").catch(()=>{});
 </script>
