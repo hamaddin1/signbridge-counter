@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.10</title>
+<title>SignBridge Counter v17.11</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.10</span>
+  <span id="versionBadge" class="badge version">v17.11</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -204,7 +204,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1710"></script>
+<script src="config.js?v=1711"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1295,6 +1295,10 @@ async function startCall(code,audioOnly){
     if(rv.srcObject!==e.streams[0]) rv.srcObject=e.streams[0];
     rv.muted=false; rv.volume=1;
     rv.play().catch(()=>{ callStatus("Tap the big screen to hear voice.","Awaz sunne ke liye bari screen dabao."); });
+    // Awaz alag audio element se bhi chalao, taake video mute ho to bhi awaz aaye.
+    let ra=$("remoteAudio");
+    if(!ra){ ra=document.createElement("audio"); ra.id="remoteAudio"; ra.autoplay=true; document.body.appendChild(ra); }
+    if(e.track.kind==="audio"){ ra.srcObject=e.streams[0]; ra.muted=false; ra.volume=1; ra.play().catch(()=>{}); }
     callStatus("Connected ✓","Call jud gayi ✓");
   };
   callPC.onnegotiationneeded=async()=>{
@@ -1375,7 +1379,8 @@ function endCall(notify=true){
 }
 $("btnEndCall").onclick=()=>endCall(true);
 setCallControls(false);
-$("remoteVideo").onclick=()=>{ const rv=$("remoteVideo"); rv.muted=false; rv.volume=1; rv.play().catch(()=>{}); };
+$("remoteVideo").onclick=()=>{ const rv=$("remoteVideo"); rv.muted=false; rv.volume=1; rv.play().catch(()=>{});
+  const ra=$("remoteAudio"); if(ra){ ra.muted=false; ra.volume=1; ra.play().catch(()=>{}); } };
 // Privacy: right-click / long-press save band, print band, tab chhupay to video dhundla
 document.addEventListener("contextmenu",e=>{ if(e.target.tagName==="VIDEO"||e.target.closest("#panelCall")) e.preventDefault(); });
 document.addEventListener("dragstart",e=>{ if(e.target.tagName==="VIDEO") e.preventDefault(); });
