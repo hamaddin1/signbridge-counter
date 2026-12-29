@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SignBridge Messenger</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1f26;--panel:#102a33;--panel2:#16333f;--text:#eaf6f8;--muted:#9fc3cc;--accent:#14b8a6;--accent2:#0ea5b7;--danger:#ef4444;--bubble:#134e4a;--bubble2:#1e3a44;--border:#1f4350}
+body.light{--bg:#eef7f8;--panel:#fff;--panel2:#e2f0f2;--text:#0b2530;--muted:#51707c;--bubble:#99f6e4;--bubble2:#fff;--border:#c7dde2}
+html,body{margin:0;height:100dvh;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;border-radius:12px;background:#fff2;display:grid;place-items:center;font-size:20px}
+header h1{font-size:18px;margin:0}header small{opacity:.85}
+main{flex:1;overflow-y:auto;padding-bottom:8px}
+.screen{display:none;padding:12px}.screen.active{display:block}
+.search{width:100%;padding:12px 14px;border-radius:24px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:15px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 8px;border-bottom:1px solid var(--border);cursor:pointer}
+.avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;flex:none}
+.row .grow{flex:1;min-width:0}.row .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .time{color:var(--muted);font-size:12px;text-align:right}
+.badge{background:var(--accent);color:#fff;border-radius:12px;padding:1px 7px;font-size:12px;font-weight:700}
+.iconbtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:50%;width:40px;height:40px;font-size:17px;cursor:pointer;flex:none}
+nav{height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--border);display:flex}
+nav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav button span{font-size:20px}nav button.active{color:var(--accent);font-weight:700}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:24px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--danger)}
+.btn:disabled{opacity:.45}
+input[type=text],textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:15px;margin:6px 0}
+.note{color:var(--muted);font-size:13px;line-height:1.5}
+.blocked{border:1px dashed var(--danger);border-radius:16px;padding:18px;text-align:center;color:var(--muted)}
+#conv{display:none;flex-direction:column;height:100%}
+#conv.active{display:flex}
+#convHead{background:var(--panel);padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.dateSep{align-self:center;background:var(--panel2);color:var(--muted);font-size:12px;padding:3px 12px;border-radius:12px;margin:8px 0}
+.msg{max-width:78%;padding:9px 12px;border-radius:16px;background:var(--bubble2);align-self:flex-start;word-break:break-word}
+.msg.me{background:var(--bubble);align-self:flex-end}
+.msg .meta{font-size:11px;color:var(--muted);text-align:right;margin-top:3px}
+.msg .quote{border-left:3px solid var(--accent);padding-left:8px;color:var(--muted);font-size:13px;margin-bottom:4px}
+.msg img{max-width:220px;border-radius:10px;display:block}
+.react{font-size:14px}
+#composer{display:flex;gap:6px;padding:8px;background:var(--panel);border-top:1px solid var(--border);align-items:center}
+#composer input{flex:1;border-radius:24px;margin:0}
+#emojiBar{display:none;flex-wrap:wrap;gap:4px;padding:8px;background:var(--panel)}
+#emojiBar button{font-size:22px;background:none;border:none;cursor:pointer}
+#callScreen{position:fixed;inset:0;background:#04141a;color:#fff;display:none;flex-direction:column;z-index:50}
+#callScreen.active{display:flex}
+#remoteVideo{flex:1;width:100%;object-fit:cover;background:#000;min-height:0}
+#localVideo{position:absolute;top:70px;right:14px;width:110px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #fff6;transform:scaleX(-1)}
+#callInfo{position:absolute;top:16px;left:16px;font-size:17px;font-weight:600;text-shadow:0 1px 4px #000}
+#callBtns{display:flex;justify-content:center;gap:14px;padding:18px;background:#06222b}
+#callBtns button{width:56px;height:56px;border-radius:50%;border:none;font-size:22px;background:#164e5e;color:#fff;cursor:pointer}
+#callBtns button.off{background:#f59e0b}#callBtns #btnEnd{background:var(--danger)}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:60;padding:18px}
+.modal.active{display:grid}
+.modal .box{background:var(--panel);border-radius:18px;padding:20px;width:100%;max-width:380px;text-align:center}
+#qrBox{display:grid;place-items:center;background:#fff;color:#111;font-weight:700;padding:12px;border-radius:14px;margin:10px auto;width:fit-content;min-width:194px;min-height:60px}
+h2{font-size:17px;margin:14px 0 8px}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+video.ai{width:100%;border-radius:14px;background:#000}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:24px;cursor:pointer;box-shadow:0 4px 14px #0006}
+</style></head><body>
+<header><div class="logo">🤟</div><div><h1>SignBridge Messenger</h1><small id="hdrSub">Chats</small></div></header>
+<main id="main">
+<section class="screen active" id="scr-chats">
+<input class="search" id="chatSearch" placeholder="Search chats…">
+<div class="note" id="chatNote"></div><div id="chatList"></div>
+<button class="fab" id="fabNew" title="New chat">✎</button>
+</section>
+<section class="screen" id="scr-calls">
+<div style="display:flex;gap:8px;margin-bottom:10px">
+<button class="btn" style="flex:1" id="btnQuickAudio">🎧 Audio call</button>
+<button class="btn" style="flex:1" id="btnQuickVideo">📹 Video call</button></div>
+<button class="btn ghost" style="width:100%" id="btnRoomInvite">🔗 Room code invitation (alag)</button>
+<h2 id="hHistory">Call history</h2><div id="callList"></div>
+</section>
+<section class="screen" id="scr-contacts">
+<div class="card" style="text-align:center">
+<div class="note" id="myIdLabel">Meri SignBridge ID (is phone par save — refresh par yehi rahegi)</div>
+<div id="myId" style="font-size:22px;font-weight:800;letter-spacing:1px"></div>
+<div id="qrBox"></div>
+<button class="btn ghost" id="btnCopyId">ID copy karo</button>
+<button class="btn ghost" id="btnCopyRecovery">Recovery text copy</button>
+<div class="note" id="idWarn"></div></div>
+<div class="card"><h2 id="hAddContact">Contact add karo</h2>
+<input type="text" id="addName" placeholder="Naam">
+<input type="text" id="addId" placeholder="SB-XXXX-XXXX">
+<button class="btn" id="btnAddContact" style="width:100%">Add contact</button>
+<button class="btn ghost" id="btnScanQr" style="width:100%;margin-top:8px">📷 QR scan karo</button>
+<video class="ai" id="scanVideo" playsinline style="display:none;margin-top:8px"></video></div>
+<input class="search" id="contactSearch" placeholder="Search contacts…">
+<div id="contactList"></div>
+</section>
+<section class="screen" id="scr-groups">
+<div class="blocked"><div style="font-size:40px">👥</div><h2>Groups &amp; Channels</h2>
+<p id="groupsBlocked"></p></div>
+</section>
+<section class="screen" id="scr-ai">
+<div class="card"><h2>🤟 Sign → Text</h2>
+<video class="ai" id="aiCam" playsinline muted></video>
+<button class="btn" id="btnAiRecord" style="width:100%;margin-top:8px">5 second ishaara record karo</button>
+<div class="note" id="aiResult" style="margin-top:8px"></div></div>
+<div class="card"><h2>🧑 Text → Sign avatar</h2>
+<input type="text" id="aiText" placeholder="English jumla likho…">
+<button class="btn" id="btnAiAvatar" style="width:100%">Avatar dikhao + awaz</button>
+<video class="ai" id="aiAvatar" playsinline controls style="display:none;margin-top:8px"></video></div>
+<div class="card"><h2 id="hEmergency">Emergency jumlay</h2><div id="emergencyList"></div>
+<p class="note" id="aslNote"></p></div>
+</section>
+<section class="screen" id="scr-settings">
+<div class="card"><h2>Profile</h2>
+<input type="text" id="setName" placeholder="Mera naam">
+<div class="note" id="setIdNote"></div></div>
+<div class="card"><h2 id="hPrefs">Pasand</h2>
+<div class="toggle"><span id="lblLang">Zuban / Language</span>
+<select id="setLang" style="width:auto"><option value="ur">Roman Urdu</option><option value="en">English</option></select></div>
+<div class="toggle"><span id="lblTheme">Theme</span>
+<select id="setTheme" style="width:auto"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+<div class="toggle"><span id="lblNotif">Notifications (app khuli ho to)</span>
+<button class="btn ghost" id="btnNotif">Allow</button></div></div>
+<div class="card"><h2>Privacy</h2>
+<div class="toggle"><span id="lblRead">Read receipts ✓✓</span><input type="checkbox" id="setRead" checked></div>
+<div class="toggle"><span id="lblTyping">Typing indicator</span><input type="checkbox" id="setTyping" checked></div>
+<p class="note" id="privacyNote"></p></div>
+<div class="card"><h2>Account</h2>
+<input type="text" id="restoreId" placeholder="Purani ID restore: SB-XXXX-XXXX">
+<button class="btn ghost" id="btnRestore" style="width:100%">ID restore karo</button>
+<button class="btn danger" id="btnWipe" style="width:100%;margin-top:8px">Is phone ka data mitao</button></div>
+</section>
+<div id="conv">
+<div id="convHead"><button class="iconbtn" id="btnBack">←</button>
+<div class="avatar" id="convAvatar" style="width:42px;height:42px"></div>
+<div style="flex:1;min-width:0"><div class="name" id="convName" style="font-weight:600"></div>
+<div class="sub note" id="convStatus"></div></div>
+<button class="iconbtn" id="btnConvAudio">🎧</button>
+<button class="iconbtn" id="btnConvVideo">📹</button></div>
+<div id="msgs"></div>
+<div id="replyBar" class="note" style="display:none;padding:6px 12px"></div>
+<div id="emojiBar"></div>
+<div id="composer">
+<button class="iconbtn" id="btnEmoji">😊</button>
+<button class="iconbtn" id="btnPhoto">📷</button>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="text" id="msgIn" placeholder="Message likho…">
+<button class="iconbtn" id="btnVoice">🎤</button>
+<button class="iconbtn" id="btnSend" style="background:var(--accent);color:#fff">➤</button>
+</div></div>
+</main>
+<nav id="bottomNav"></nav>
+<div id="callScreen">
+<div id="callInfo"><div id="callName"></div><small id="callStatus"></small></div>
+<video id="remoteVideo" playsinline autoplay></video>
+<video id="localVideo" playsinline autoplay muted></video>
+<div id="callBtns">
+<button id="btnMute" title="Mute">🎤</button>
+<button id="btnCam" title="Camera">📹</button>
+<button id="btnFlip" title="Flip">🔄</button>
+<button id="btnSpeaker" title="Speaker">🔊</button>
+<button id="btnEnd" title="End">📞</button>
+</div></div>
+<div class="modal" id="incomingModal"><div class="box">
+<div style="font-size:44px">📞</div><h2 id="incName"></h2><p class="note" id="incKind"></p>
+<button class="btn" id="btnAccept" style="width:100%">Accept</button>
+<button class="btn danger" id="btnReject" style="width:100%;margin-top:8px">Reject</button>
+</div></div>
+<div class="modal" id="infoModal"><div class="box"><p id="infoText"></p>
+<button class="btn" id="btnInfoOk" style="width:100%">OK</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("sb4_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+set(k,v){try{localStorage.setItem("sb4_"+k,JSON.stringify(v))}catch(e){}}};
+const PROXY="https://signbridge-proxy.pone0473.workers.dev";
+const SIGNAL="wss://signbridge-proxy.pone0473.workers.dev/signal/";
+const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]};
+/* TURN: key set nahi, Cloudflare card mangta hai — fake credentials nahi dalay. */
+let lang=store.get("lang","ur");
+const T={ur:{chats:"Chats",calls:"Calls",contacts:"Contacts",groups:"Groups",ai:"AI",settings:"Settings",
+chatNote:"Dono ka app khula ho tab hi message pohanchta hai — server par save nahi hota (backend Stage 3 mein aayega).",
+groupsBlocked:"Groups aur Channels abhi nahi chalte — in ke liye backend server (database) chahiye. Stage 3 mein banenge. Fake group nahi banaya gaya.",
+asl:"Sirf American Sign Language (ASL) hai — Pakistani Sign Language (PSL) nahi. PSL ke liye asal dataset/model chahiye.",
+idWarn:"Browser data clear karne se ID kho sakti hai — recovery text kahin save kar lo.",
+privacy:"Chat relay se guzarti hai, end-to-end encryption abhi nahi hai (Stage 5, audit ke baad hi daawa hoga). Toggles sirf is phone par asar karte hain.",
+noChats:"Abhi koi chat nahi. Contacts se banda add karo.",noCalls:"Call history khaali hai.",noContacts:"Abhi koi contact nahi.",
+typing:"likh raha hai…",online:"app khula hai",offline:"app band / nahi juda"},
+en:{chats:"Chats",calls:"Calls",contacts:"Contacts",groups:"Groups",ai:"AI",settings:"Settings",
+chatNote:"Messages arrive only while both apps are open — nothing is stored on a server yet (backend comes in Stage 3).",
+groupsBlocked:"Groups and Channels do not work yet — they need a backend database server. Coming in Stage 3. No fake groups.",
+asl:"American Sign Language (ASL) only — not Pakistani Sign Language (PSL). PSL needs a real dataset/model.",
+idWarn:"Clearing browser data can lose this ID — save the recovery text somewhere.",
+privacy:"Chat passes through a relay; end-to-end encryption is not implemented yet (Stage 5, claimed only after audit). Toggles affect this phone only.",
+noChats:"No chats yet. Add a contact first.",noCalls:"Call history is empty.",noContacts:"No contacts yet.",
+typing:"typing…",online:"app open",offline:"app closed / not connected"}};
+const t=k=>(T[lang]&&T[lang][k])||T.ur[k]||k;
+function info(m){$("infoText").textContent=m;$("infoModal").classList.add("active")}
+$("btnInfoOk").onclick=()=>$("infoModal").classList.remove("active");
+/* ---- stable ID ---- */
+function genId(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<8;i++)s+=c[Math.floor(Math.random()*c.length)];return "SB-"+s.slice(0,4)+"-"+s.slice(4)}
+let myId=store.get("myId","")||store.get("myIdBackup","");
+if(!/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(myId))myId=genId();
+store.set("myId",myId);store.set("myIdBackup",myId);
+let myName=store.get("myName","Hamad");
+let contacts=store.get("contacts",[]);           // {id,name,blocked,pinned,muted,archived}
+let chats=store.get("chats",{});                 // id -> [msg]
+let callHist=store.get("callHist",[]);
+const saveAll=()=>{store.set("contacts",contacts);store.set("chats",chats);store.set("callHist",callHist);store.set("myName",myName)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS=["#0f766e","#0e7490","#7c3aed","#db2777","#d97706","#2563eb","#059669"];
+const colorOf=n=>COLORS[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
+const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const fmtTime=ts=>new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const fmtDay=ts=>new Date(ts).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"});
+function roomOf(otherId){const pair=[myId,otherId].sort().join("|");let h=0;for(const c of pair)h=(h*31+c.charCodeAt(0))>>>0;return "SB4"+h.toString(36).toUpperCase()}
+/* ---- navigation ---- */
+const TABS=[["chats","💬"],["calls","📞"],["contacts","👥"],["groups","🧑‍🤝‍🧑"],["ai","🤟"],["settings","⚙️"]];
+let curTab="chats";
+function renderNav(){$("bottomNav").innerHTML=TABS.map(([k,ic])=>
+`<button data-tab="${k}" class="${k===curTab?"active":""}"><span>${ic}</span>${t(k)}</button>`).join("");
+document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));}
+function showTab(k){curTab=k;closeConv();
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+$("scr-"+k).classList.add("active");$("hdrSub").textContent=t(k);renderNav();
+if(k==="chats")renderChats();if(k==="calls")renderCalls();if(k==="contacts")renderContacts();}
+function applyLang(){$("chatNote").textContent=t("chatNote");$("groupsBlocked").textContent=t("groupsBlocked");
+$("aslNote").textContent=t("asl");$("idWarn").textContent=t("idWarn");$("privacyNote").textContent=t("privacy");
+$("setIdNote").textContent="ID: "+myId;renderNav();renderChats();renderCalls();renderContacts();}
+/* ---- signaling: ek WS per contact room ---- */
+const peers={}; // contactId -> {ws,present}
+function connectPeer(c){
+ if(peers[c.id]&&peers[c.id].ws.readyState<=1)return peers[c.id];
+ const p={ws:new WebSocket(SIGNAL+roomOf(c.id)),present:false,queue:[]};peers[c.id]=p;
+ p.ws.onopen=()=>{p.queue.forEach(m=>p.ws.send(JSON.stringify(m)));p.queue=[]};
+ p.ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}onSignal(c,m)};
+ p.ws.onclose=()=>{p.present=false;updateConvStatus();setTimeout(()=>{if(contacts.find(x=>x.id===c.id))connectPeer(c)},3000)};
+ return p;}
+function sendTo(c,obj){const p=connectPeer(c);
+ if(p.ws.readyState===1)p.ws.send(JSON.stringify(obj));else p.queue.push(obj)}
+function connectAll(){contacts.filter(c=>!c.blocked).forEach(connectPeer)}
+/* ---- chats list ---- */
+function lastMsg(id){const a=chats[id]||[];return a[a.length-1]}
+function unread(id){return (chats[id]||[]).filter(m=>!m.me&&!m.read).length}
+function renderChats(){const q=($("chatSearch").value||"").toLowerCase();
+ const list=contacts.filter(c=>!c.archived&&c.name.toLowerCase().includes(q))
+  .sort((a,b)=>((b.pinned?1:0)-(a.pinned?1:0))||(((lastMsg(b.id)||{}).ts||0)-((lastMsg(a.id)||{}).ts||0)));
+ $("chatList").innerHTML=list.length?list.map(c=>{const lm=lastMsg(c.id),u=unread(c.id);
+  return `<div class="row" data-open="${c.id}"><div class="avatar" style="background:${colorOf(c.name)}">${initials(c.name)}</div>
+  <div class="grow"><div class="name">${c.pinned?"📌 ":""}${esc(c.name)}${c.muted?" 🔇":""}</div>
+  <div class="sub">${lm?esc(lm.kind==="text"?lm.text:"["+lm.kind+"]"):""}</div></div>
+  <div class="time">${lm?fmtTime(lm.ts):""}<br>${u?`<span class="badge">${u}</span>`:""}</div>
+  <button class="iconbtn" data-audio="${c.id}">🎧</button><button class="iconbtn" data-video="${c.id}">📹</button></div>`}).join("")
+ :`<p class="note">${t("noChats")}</p>`;
+ document.querySelectorAll("[data-open]").forEach(r=>r.onclick=e=>{if(e.target.tagName!=="BUTTON")openConv(r.dataset.open)});
+ document.querySelectorAll("[data-audio]").forEach(b=>b.onclick=()=>startCall(b.dataset.audio,false));
+ document.querySelectorAll("[data-video]").forEach(b=>b.onclick=()=>startCall(b.dataset.video,true));}
+$("chatSearch").oninput=renderChats;
+$("fabNew").onclick=()=>showTab("contacts");
+/* ---- conversation ---- */
+let curContact=null,replyTo=null,editId=null;
+function openConv(id){curContact=contacts.find(c=>c.id===id);if(!curContact)return;
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ $("conv").classList.add("active");$("bottomNav").style.display="none";
+ $("convName").textContent=curContact.name;
+ const av=$("convAvatar");av.textContent=initials(curContact.name);av.style.background=colorOf(curContact.name);
+ (chats[id]||[]).forEach(m=>m.read=true);saveAll();
+ if($("setRead").checked)sendTo(curContact,{type:"chat",kind:"read"});
+ renderMsgs();updateConvStatus();}
+function closeConv(){$("conv").classList.remove("active");$("bottomNav").style.display="flex";curContact=null}
+$("btnBack").onclick=()=>showTab("chats");
+function updateConvStatus(){if(!curContact)return;const p=peers[curContact.id];
+ $("convStatus").textContent=(p&&p.present)?t("online"):t("offline")}
+function renderMsgs(){if(!curContact)return;const a=chats[curContact.id]||[];let html="",day="";
+ for(const m of a){const d=fmtDay(m.ts);if(d!==day){day=d;html+=`<div class="dateSep">${d}</div>`}
+  let body="";
+  if(m.deleted)body=`<i class="note">message mita diya</i>`;
+  else if(m.kind==="photo")body=`<img src="${m.data}" alt="photo">`;
+  else if(m.kind==="voice")body=`<audio controls src="${m.data}"></audio>`;
+  else body=esc(m.text);
+  html+=`<div class="msg ${m.me?"me":""}" data-mid="${m.id}">
+   ${m.reply?`<div class="quote">${esc(m.reply)}</div>`:""}${body}
+   ${m.reaction?`<div class="react">${m.reaction}</div>`:""}
+   <div class="meta">${fmtTime(m.ts)}${m.edited?" · edited":""}${m.me?(m.seen?" ✓✓":m.sent?" ✓":" ⚠"):""}</div></div>`}
+ $("msgs").innerHTML=html;$("msgs").scrollTop=$("msgs").scrollHeight;
+ document.querySelectorAll(".msg").forEach(el=>el.onclick=()=>msgMenu(el.dataset.mid));}
+function pushMsg(c,m){(chats[c.id]=chats[c.id]||[]).push(m);saveAll();
+ if(curContact&&curContact.id===c.id)renderMsgs();renderChats()}
+function sendChat(kind,payload){
+ if(!curContact)return;const c=curContact;
+ if(editId){const m=(chats[c.id]||[]).find(x=>x.id===editId);
+  if(m){m.text=payload.text;m.edited=true;sendTo(c,{type:"chat",kind:"edit",mid:editId,text:payload.text})}
+  editId=null;saveAll();renderMsgs();return}
+ const m={id:"m"+Date.now()+Math.random().toString(36).slice(2,6),me:true,ts:Date.now(),kind,
+   text:payload.text||"",data:payload.data||"",reply:replyTo?replyTo.text:"",sent:false};
+ replyTo=null;$("replyBar").style.display="none";
+ const wire=JSON.stringify({type:"chat",kind,mid:m.id,text:m.text,data:m.data,reply:m.reply});
+ if(wire.length>65000){info("Ye bohat bara hai — server 64KB se bara message gira deta hai. Bari photo/file ke liye backend storage chahiye (Stage 4).");return}
+ pushMsg(c,m);
+ const p=peers[c.id];m.sent=!!(p&&p.present);
+ sendTo(c,JSON.parse(wire));saveAll();renderMsgs();
+ if(!m.sent)info("⚠ Doosra banda abhi juda nahi — message is phone par save hai, server par nahi gaya. Dono ka app khula ho tab jata hai.");}
+$("btnSend").onclick=()=>{const v=$("msgIn").value.trim();if(!v)return;$("msgIn").value="";sendChat("text",{text:v})};
+$("msgIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnSend").click()});
+let typingTimer=null;
+$("msgIn").addEventListener("input",()=>{if(curContact&&$("setTyping").checked&&!typingTimer){
+ sendTo(curContact,{type:"chat",kind:"typing"});typingTimer=setTimeout(()=>typingTimer=null,2000)}});
+const EMOJIS=["😀","😂","❤️","👍","🙏","🤟","😢","😮","🔥","🎉","👏","💯"];
+$("emojiBar").innerHTML=EMOJIS.map(e=>`<button>${e}</button>`).join("");
+document.querySelectorAll("#emojiBar button").forEach(b=>b.onclick=()=>{$("msgIn").value+=b.textContent;$("msgIn").focus()});
+$("btnEmoji").onclick=()=>{const b=$("emojiBar");b.style.display=b.style.display==="flex"?"none":"flex"};
+$("btnPhoto").onclick=()=>$("photoIn").click();
+$("photoIn").onchange=()=>{const f=$("photoIn").files[0];if(!f)return;
+ const img=new Image();img.onload=()=>{const cv=document.createElement("canvas");
+  const s=Math.min(1,320/img.width);cv.width=img.width*s;cv.height=img.height*s;
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  sendChat("photo",{data:cv.toDataURL("image/jpeg",0.55)})};
+ img.src=URL.createObjectURL(f)};
+let recorder=null,recChunks=[],recTimer=null;
+$("btnVoice").onclick=async()=>{
+ if(recorder&&recorder.state==="recording"){recorder.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(st);recChunks=[];
+  recorder.ondataavailable=e=>recChunks.push(e.data);
+  recorder.onstop=()=>{clearTimeout(recTimer);st.getTracks().forEach(x=>x.stop());
+   $("btnVoice").textContent="🎤";
+   const r=new FileReader();r.onload=()=>sendChat("voice",{data:r.result});
+   r.readAsDataURL(new Blob(recChunks,{type:recorder.mimeType}))};
+  recorder.start();$("btnVoice").textContent="⏹";
+  recTimer=setTimeout(()=>{if(recorder.state==="recording")recorder.stop()},10000);
+ }catch(e){info("Mic permission nahi mili.")}};
+function msgMenu(mid){const c=curContact,m=(chats[c.id]||[]).find(x=>x.id===mid);if(!m)return;
+ const act=prompt("1 Reply · 2 Forward · 3 React ❤️ · 4 Edit (apna) · 5 Delete","1");
+ if(act==="1"){replyTo=m;$("replyBar").style.display="block";
+  $("replyBar").textContent="Reply: "+(m.text||m.kind)+"  (cancel: khaali bhejo nahi, dobara tap)";$("msgIn").focus()}
+ else if(act==="2"){const names=contacts.map((x,i)=>i+1+" "+x.name).join("\n");
+  const n=parseInt(prompt("Kis ko forward?\n"+names,"1"))-1;const to=contacts[n];
+  if(to){const keep=curContact;curContact=to;sendChat(m.kind,{text:m.text,data:m.data});curContact=keep;info("Forward ho gaya: "+to.name)}}
+ else if(act==="3"){m.reaction="❤️";sendTo(c,{type:"chat",kind:"reaction",mid,reaction:"❤️"});saveAll();renderMsgs()}
+ else if(act==="4"&&m.me){editId=mid;$("msgIn").value=m.text;$("msgIn").focus()}
+ else if(act==="5"){m.deleted=true;m.text="";m.data="";
+  if(m.me)sendTo(c,{type:"chat",kind:"delete",mid});saveAll();renderMsgs()}}
+/* ---- incoming signal ---- */
+function onSignal(c,m){
+ if(m.type==="peer-joined"){peers[c.id].present=true;updateConvStatus();return}
+ if(m.type==="peer-left"){peers[c.id].present=false;updateConvStatus();return}
+ if(m.type==="offer")return onOffer(c,m);
+ if(m.type==="answer")return onAnswer(m);
+ if(m.type==="ice")return onIce(m);
+ if(m.type!=="chat")return;
+ const a=chats[c.id]||[];
+ if(m.kind==="typing"){if(curContact&&curContact.id===c.id){$("convStatus").textContent=t("typing");
+   setTimeout(updateConvStatus,2500)}return}
+ if(m.kind==="read"){a.forEach(x=>{if(x.me)x.seen=true});saveAll();
+   if(curContact&&curContact.id===c.id)renderMsgs();return}
+ if(m.kind==="reaction"){const x=a.find(y=>y.id===m.mid);if(x)x.reaction=m.reaction;saveAll();
+   if(curContact&&curContact.id===c.id)renderMsgs();return}
+ if(m.kind==="edit"){const x=a.find(y=>y.id===m.mid);if(x){x.text=m.text;x.edited=true}saveAll();
+   if(curContact&&curContact.id===c.id)renderMsgs();return}
+ if(m.kind==="delete"){const x=a.find(y=>y.id===m.mid);if(x){x.deleted=true;x.text="";x.data=""}saveAll();
+   if(curContact&&curContact.id===c.id)renderMsgs();return}
+ if(m.kind==="call-reject"){endCallUI("Call reject ho gayi");logCall(c,callKind,"rejected");return}
+ if(c.blocked)return;
+ pushMsg(c,{id:m.mid||("m"+Date.now()),me:false,ts:Date.now(),kind:m.kind,
+   text:m.text||"",data:m.data||"",reply:m.reply||"",read:!!(curContact&&curContact.id===c.id)});
+ if(document.hidden&&Notification.permission==="granted")
+   new Notification(c.name,{body:m.text||"["+m.kind+"]"});
+ if(curContact&&curContact.id===c.id&&$("setRead").checked)sendTo(c,{type:"chat",kind:"read"});}
+/* ---- WebRTC call ---- */
+let pc=null,localStream=null,callContact=null,callKind="video",callStart=0,callTimerInt=null,
+    facing="user",pendingIce=[],pendingOffer=null,remoteDescSet=false;
+async function getMedia(video){
+ return navigator.mediaDevices.getUserMedia({video:video?{facingMode:facing,width:{ideal:720},height:{ideal:960}}:false,
+  audio:{echoCancellation:{exact:true},noiseSuppression:{exact:true},autoGainControl:{exact:true}}});}
+function newPC(c){pc=new RTCPeerConnection(ICE);remoteDescSet=false;pendingIce=[];
+ pc.onicecandidate=e=>{if(e.candidate)sendTo(c,{type:"ice",candidate:e.candidate})};
+ pc.ontrack=e=>{const rv=$("remoteVideo");rv.srcObject=e.streams[0];rv.muted=false;rv.volume=1;
+   rv.play().catch(()=>{})};
+ pc.onconnectionstatechange=()=>{if(!pc)return;const s=pc.connectionState;
+   $("callStatus").textContent=s==="connected"?"Connected ✓":s==="disconnected"?"Reconnecting…":s;
+   if(s==="connected"&&!callStart){callStart=Date.now();
+     callTimerInt=setInterval(()=>{$("callStatus").textContent=
+       "Connected ✓ "+Math.floor((Date.now()-callStart)/1000)+"s"},1000)}
+   if(s==="failed")$("callStatus").textContent="Call nahi judi — net check karo (TURN abhi nahi hai)"};
+ return pc}
+async function startCall(id,video){const c=contacts.find(x=>x.id===id);
+ if(!c){info("Pehle Contacts se banda add karo.");return}
+ callContact=c;callKind=video?"video":"audio";callStart=0;
+ try{localStream=await getMedia(video)}catch(e){info("Camera/mic permission nahi mili.");return}
+ $("localVideo").srcObject=localStream;$("localVideo").style.display=video?"block":"none";
+ $("callName").textContent=c.name;$("callStatus").textContent="Calling…";
+ $("callScreen").classList.add("active");
+ newPC(c);localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
+ const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ sendTo(c,{type:"offer",sdp:offer,media:callKind,fromName:myName});}
+async function onOffer(c,m){if(pc){sendTo(c,{type:"chat",kind:"call-reject"});return}
+ pendingOffer={c,m};callContact=c;callKind=m.media||"video";
+ $("incName").textContent=(m.fromName||c.name)+" call kar raha hai";
+ $("incKind").textContent=callKind==="video"?"📹 Video call":"🎧 Audio call";
+ $("incomingModal").classList.add("active");
+ if(document.hidden&&Notification.permission==="granted")new Notification("Incoming call",{body:c.name});}
+$("btnReject").onclick=()=>{$("incomingModal").classList.remove("active");
+ if(pendingOffer){sendTo(pendingOffer.c,{type:"chat",kind:"call-reject"});
+  logCall(pendingOffer.c,callKind,"missed")}pendingOffer=null};
+$("btnAccept").onclick=async()=>{$("incomingModal").classList.remove("active");
+ if(!pendingOffer)return;const{c,m}=pendingOffer;pendingOffer=null;callStart=0;
+ try{localStream=await getMedia(callKind==="video")}catch(e){info("Camera/mic permission nahi mili.");return}
+ $("localVideo").srcObject=localStream;$("localVideo").style.display=callKind==="video"?"block":"none";
+ $("callName").textContent=c.name;$("callStatus").textContent="Connecting…";
+ $("callScreen").classList.add("active");
+ newPC(c);localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
+ await pc.setRemoteDescription(m.sdp);remoteDescSet=true;
+ for(const cand of pendingIce)try{await pc.addIceCandidate(cand)}catch(e){}
+ pendingIce=[];
+ const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+ sendTo(c,{type:"answer",sdp:ans});};
+async function onAnswer(m){if(!pc)return;await pc.setRemoteDescription(m.sdp);remoteDescSet=true;
+ for(const cand of pendingIce)try{await pc.addIceCandidate(cand)}catch(e){}pendingIce=[]}
+async function onIce(m){if(!pc)return;
+ if(remoteDescSet){try{await pc.addIceCandidate(m.candidate)}catch(e){}}
+ else pendingIce.push(m.candidate)}
+function logCall(c,kind,status){callHist.unshift({name:c.name,id:c.id,kind,status,ts:Date.now(),
+ dur:callStart?Math.floor((Date.now()-callStart)/1000):0});callHist=callHist.slice(0,100);
+ saveAll();renderCalls()}
+function endCallUI(msg){clearInterval(callTimerInt);
+ if(localStream)localStream.getTracks().forEach(x=>x.stop());
+ if(pc)pc.close();pc=null;localStream=null;callStart=0;
+ $("callScreen").classList.remove("active");if(msg)info(msg)}
+$("btnEnd").onclick=()=>{if(callContact){sendTo(callContact,{type:"leave"});
+ logCall(callContact,callKind,callStart?"completed":"missed")}endCallUI()};
+$("btnMute").onclick=e=>{if(!localStream)return;const tr=localStream.getAudioTracks()[0];
+ tr.enabled=!tr.enabled;e.target.classList.toggle("off",!tr.enabled)};
+$("btnCam").onclick=e=>{if(!localStream)return;const tr=localStream.getVideoTracks()[0];
+ if(tr){tr.enabled=!tr.enabled;e.target.classList.toggle("off",!tr.enabled)}};
+$("btnFlip").onclick=async()=>{if(!localStream||!pc)return;facing=facing==="user"?"environment":"user";
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}}});
+  const tr=st.getVideoTracks()[0];
+  const sender=pc.getSenders().find(s=>s.track&&s.track.kind==="video");
+  if(sender)await sender.replaceTrack(tr);
+  localStream.getVideoTracks().forEach(x=>{x.stop();localStream.removeTrack(x)});
+  localStream.addTrack(tr);$("localVideo").srcObject=localStream;
+ }catch(e){info("Doosra camera nahi mila.")}};
+$("btnSpeaker").onclick=()=>{const rv=$("remoteVideo");rv.muted=false;rv.volume=1;rv.play().catch(()=>{})};
+$("btnConvAudio").onclick=()=>curContact&&startCall(curContact.id,false);
+$("btnConvVideo").onclick=()=>curContact&&startCall(curContact.id,true);
+$("btnQuickAudio").onclick=()=>pickContact(false);
+$("btnQuickVideo").onclick=()=>pickContact(true);
+function pickContact(video){if(!contacts.length){info("Pehle Contacts se banda add karo.");return}
+ const n=parseInt(prompt(contacts.map((c,i)=>i+1+" "+c.name).join("\n"),"1"))-1;
+ if(contacts[n])startCall(contacts[n].id,video)}
+$("btnRoomInvite").onclick=()=>info("Room code wali call purani SignBridge app mein hai. Messenger mein call seedhi contact se hoti hai — Contacts ya Chats se 🎧/📹 dabao.");
+function renderCalls(){$("callList").innerHTML=callHist.length?callHist.map(h=>
+ `<div class="row"><div class="avatar" style="background:${colorOf(h.name)}">${initials(h.name)}</div>
+ <div class="grow"><div class="name">${esc(h.name)}</div>
+ <div class="sub">${h.kind==="video"?"📹":"🎧"} ${h.status}${h.dur?" · "+h.dur+"s":""}</div></div>
+ <div class="time">${fmtDay(h.ts)}<br>${fmtTime(h.ts)}</div>
+ <button class="iconbtn" data-cb="${h.id}" data-v="${h.kind==="video"?1:0}">${h.kind==="video"?"📹":"🎧"}</button></div>`).join("")
+ :`<p class="note">${t("noCalls")}</p>`;
+ document.querySelectorAll("[data-cb]").forEach(b=>b.onclick=()=>startCall(b.dataset.cb,b.dataset.v==="1"));}
+/* ---- contacts ---- */
+function renderContacts(){$("myId").textContent=myId;
+ const q=($("contactSearch").value||"").toLowerCase();
+ const list=contacts.filter(c=>c.name.toLowerCase().includes(q));
+ $("contactList").innerHTML=list.length?list.map(c=>
+ `<div class="row"><div class="avatar" style="background:${colorOf(c.name)}">${initials(c.name)}</div>
+ <div class="grow"><div class="name">${esc(c.name)}${c.blocked?" 🚫":""}</div><div class="sub">${c.id}</div></div>
+ <button class="iconbtn" data-msg="${c.id}">💬</button>
+ <button class="iconbtn" data-audio="${c.id}">🎧</button>
+ <button class="iconbtn" data-video="${c.id}">📹</button>
+ <button class="iconbtn" data-menu="${c.id}">⋯</button></div>`).join("")
+ :`<p class="note">${t("noContacts")}</p>`;
+ const bind=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b.dataset));
+ bind("[data-msg]",d=>openConv(d.msg));bind("[data-audio]",d=>startCall(d.audio,false));
+ bind("[data-video]",d=>startCall(d.video,true));
+ bind("[data-menu]",d=>{const c=contacts.find(x=>x.id===d.menu);if(!c)return;
+  const act=prompt(c.name+"\n1 Pin/Unpin · 2 Mute/Unmute · 3 Archive · 4 Block/Unblock · 5 Delete","1");
+  if(act==="1")c.pinned=!c.pinned;else if(act==="2")c.muted=!c.muted;
+  else if(act==="3")c.archived=!c.archived;else if(act==="4")c.blocked=!c.blocked;
+  else if(act==="5")contacts=contacts.filter(x=>x.id!==c.id);
+  saveAll();renderContacts();renderChats()});}
+$("contactSearch").oninput=renderContacts;
+function addContact(name,id){id=String(id||"").trim().toUpperCase();
+ if(!/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)){info("ID theek nahi — SB-XXXX-XXXX wali honi chahiye.");return}
+ if(id===myId){info("Ye tumhari apni ID hai.");return}
+ if(contacts.find(c=>c.id===id)){info("Ye contact pehle se hai.");return}
+ const c={id,name:name||id};contacts.push(c);saveAll();connectPeer(c);
+ renderContacts();renderChats();info("Contact add ho gaya: "+c.name)}
+$("btnAddContact").onclick=()=>addContact($("addName").value.trim(),$("addId").value);
+$("btnCopyId").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(myId).then(()=>info("ID copy ho gayi: "+myId));
+$("btnCopyRecovery").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(
+ "SignBridge Messenger recovery — ID: "+myId+" — Settings mein restore karo.").then(()=>info("Recovery text copy ho gaya."));
+let scanStream=null;
+$("btnScanQr").onclick=async()=>{const v=$("scanVideo");
+ if(scanStream){scanStream.getTracks().forEach(x=>x.stop());scanStream=null;v.style.display="none";return}
+ if(!("BarcodeDetector" in window)){info("Is browser mein QR scan nahi hai — ID likh kar add karo.");return}
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  v.srcObject=scanStream;v.style.display="block";await v.play();
+  const det=new BarcodeDetector({formats:["qr_code"]});
+  const tick=async()=>{if(!scanStream)return;
+   try{const codes=await det.detect(v);
+    if(codes.length){const val=codes[0].rawValue;
+     scanStream.getTracks().forEach(x=>x.stop());scanStream=null;v.style.display="none";
+     $("addId").value=val;info("QR mil gaya: "+val+" — naam likh kar Add dabao.");return}}catch(e){}
+   requestAnimationFrame(tick)};tick();
+ }catch(e){info("Camera permission nahi mili.")}};
+/* ---- AI tab ---- */
+const EMERGENCY=["I need help please","Call an ambulance","I need this medicine","Where is the hospital?","I am deaf, please write it down"];
+$("emergencyList").innerHTML=EMERGENCY.map(s=>
+ `<button class="btn ghost" style="width:100%;margin:4px 0" data-say="${esc(s)}">🔊 ${esc(s)}</button>`).join("");
+document.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
+async function speak(text){try{const r=await fetch(PROXY+"/audio/speech",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({input:{text}})});
+  if(r.ok){const url=URL.createObjectURL(await r.blob());await new Audio(url).play();return}}catch(e){}
+ try{speechSynthesis.speak(new SpeechSynthesisUtterance(text))}catch(e){}}
+async function pollJob(path,id){for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,2000));
+  const r=await fetch(PROXY+path+id);if(!r.ok)continue;const j=await r.json();
+  if(j.status==="completed"||j.output)return j;
+  if(j.status==="failed")throw new Error("failed")}throw new Error("timeout")}
+$("btnAiRecord").onclick=async()=>{const btn=$("btnAiRecord");btn.disabled=true;
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+  $("aiCam").srcObject=st;await $("aiCam").play();
+  const rec=new MediaRecorder(st),chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);rec.start();
+  btn.textContent="Record ho raha hai… 5s";await new Promise(r=>setTimeout(r,5000));rec.stop();await done;
+  st.getTracks().forEach(x=>x.stop());
+  const blob=new Blob(chunks,{type:rec.mimeType});
+  const b64=await new Promise(r=>{const fr=new FileReader();
+    fr.onload=()=>r(fr.result.split(",")[1]);fr.readAsDataURL(blob)});
+  $("aiResult").textContent="Tarjuma ho raha hai… (8-10 second lag sakte hain)";
+  const r=await fetch(PROXY+"/sign/translations",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"iris.5.glance",input:{data:b64,mime_type:blob.type||"video/webm"}})});
+  const job=await r.json();const res=await pollJob("/sign/translations/",job.id||job.job_id);
+  const text=(res.output&&res.output.text)||res.text||
+    ((res.output&&res.output.segments)||[]).map(s=>s.text).join(" ")||"(kuch samajh nahi aaya)";
+  $("aiResult").textContent="🤟 "+text;speak(text);
+ }catch(e){$("aiResult").textContent="Tarjuma nahi hua — camera/net check karo."}
+ btn.disabled=false;btn.textContent="5 second ishaara record karo";};
+$("btnAiAvatar").onclick=async()=>{const text=$("aiText").value.trim();if(!text)return;
+ speak(text);
+ try{const r=await fetch(PROXY+"/sign/generations",{method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({model:"slg.3.md",input:{text}})});
+  const job=await r.json();const res=await pollJob("/sign/generations/",job.id||job.job_id);
+  const url=res.output&&res.output.url;
+  if(url){const v=$("aiAvatar");v.src=url;v.style.display="block";v.play().catch(()=>{})}
+ }catch(e){info("Avatar nahi bana — net check karo.")}};
+/* ---- settings ---- */
+$("setName").value=myName;$("setLang").value=lang;
+$("setTheme").value=store.get("theme","dark");
+document.body.classList.toggle("light",$("setTheme").value==="light");
+$("setName").onchange=()=>{myName=$("setName").value.trim()||myName;saveAll()};
+$("setLang").onchange=()=>{lang=$("setLang").value;store.set("lang",lang);applyLang()};
+$("setTheme").onchange=()=>{store.set("theme",$("setTheme").value);
+ document.body.classList.toggle("light",$("setTheme").value==="light")};
+$("btnNotif").onclick=async()=>{if(!("Notification" in window)){info("Is browser mein notification nahi hai.");return}
+ const p=await Notification.requestPermission();
+ info(p==="granted"?"Notification on — sirf app khuli/background tab mein. App band ho to push ke liye backend chahiye (Stage 4)."
+   :"Notification permission nahi mili.")};
+$("btnRestore").onclick=()=>{const id=$("restoreId").value.trim().toUpperCase();
+ if(!/^SB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)){info("ID theek nahi.");return}
+ myId=id;store.set("myId",myId);store.set("myIdBackup",myId);drawQr();applyLang();
+ info("ID restore ho gayi: "+myId)};
+$("btnWipe").onclick=()=>{if(confirm("Is phone ka saara Messenger data mit jaye ga. Pakka?")){
+ Object.keys(localStorage).filter(k=>k.startsWith("sb4_")).forEach(k=>localStorage.removeItem(k));
+ location.reload()}};
+/* ---- init ---- */
+function drawQr(){$("qrBox").innerHTML="";
+ try{new QRCode($("qrBox"),{text:myId,width:170,height:170})}
+ catch(e){$("qrBox").textContent=myId}}
+drawQr();applyLang();connectAll();showTab("chats");
+</script></body></html>
