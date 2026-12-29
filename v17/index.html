@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Connect v17.1</title>
+<title>SignBridge Connect v17.2</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -64,7 +64,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.1</span>
+  <span id="versionBadge" class="badge version">v17.2</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -196,7 +196,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=171"></script>
+<script src="config.js?v=172"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1252,7 +1252,10 @@ async function startCall(code,audioOnly){
   callStatus("Connecting… allow camera/mic.","Jud raha hai… camera/mic ki ijazat do.");
   try{ await getCallMedia(); }
   catch(e){ callStatus("Camera/mic permission denied. Allow it in browser settings, then try again.","Camera/mic ki ijazat nahi mili. Browser settings mein ijazat do, phir try karo."); return; }
-  const ice=[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
+  const ice=[
+    {urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
+    {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}
+  ];
   if(CFG.turnUrl) ice.push({urls:CFG.turnUrl,username:CFG.turnUsername||"",credential:CFG.turnCredential||""});
   callPC=new RTCPeerConnection({iceServers:ice});
   callStream.getTracks().forEach(t=>callPC.addTrack(t,callStream));
@@ -1267,8 +1270,15 @@ async function startCall(code,audioOnly){
     else if(st==="failed") callStatus("Connection failed. This network may need TURN (see config). Try another network.","Connection fail ho gaya. Is network par TURN chahiye ho sakta hai. Doosra network try karo.");
     else if(st==="closed") callStatus("Call ended.","Call khatam ho gayi.");
   };
+  connectSignal(code);
+  showRoom(code);
+}
+let signalRetries=0;
+function connectSignal(code){
   callWS=new WebSocket(signalingBase()+"/signal/"+code);
-  callWS.onopen=()=>callStatus("Waiting for other person… share code "+code,"Doosray banday ka intezaar hai… code bhejo: "+code);
+  callWS.onopen=()=>{ signalRetries=0;
+    const q=wsQueue; wsQueue=[]; q.forEach(o=>{ try{ callWS.send(JSON.stringify(o)); }catch(e){} });
+    callStatus("Waiting for other person… share code "+code,"Doosray banday ka intezaar hai… code bhejo: "+code); };
   callWS.onmessage=async ev=>{
     let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
     try{
@@ -1281,8 +1291,13 @@ async function startCall(code,audioOnly){
       else if(m.type==="chat"){ receiveCallText(m.text,m.kind); }
     }catch(e){}
   };
-  callWS.onclose=()=>{ if(!callEndedByMe) callStatus("Signaling disconnected.","Signal band ho gaya."); };
-  showRoom(code);
+  callWS.onclose=()=>{
+    if(callEndedByMe) return;
+    if(signalRetries<10){ signalRetries++;
+      callStatus("Signal dobara jud raha hai… ("+signalRetries+")","Signal dobara jud raha hai… ("+signalRetries+")");
+      setTimeout(()=>{ if(!callEndedByMe&&callRoom===code) connectSignal(code); },2000);
+    } else callStatus("Signal band ho gaya. Create room dobara dabao.","Signal band ho gaya. Create room dobara dabao.");
+  };
 }
 async function makeOffer(restart){
   if(!callPC) return;
@@ -1290,7 +1305,11 @@ async function makeOffer(restart){
   await callPC.setLocalDescription(offer);
   wsSend({type:"offer",sdp:callPC.localDescription});
 }
-function wsSend(obj){ if(callWS&&callWS.readyState===1) callWS.send(JSON.stringify(obj)); }
+let wsQueue=[];
+function wsSend(obj){
+  if(callWS&&callWS.readyState===1) callWS.send(JSON.stringify(obj));
+  else wsQueue.push(obj);
+}
 function endCall(notify=true){
   callEndedByMe=true; clearTimeout(callReconnectTimer);
   if(notify) wsSend({type:"leave"});
