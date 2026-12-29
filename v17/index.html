@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.15</title>
+<title>SignBridge Counter v17.16</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.15</span>
+  <span id="versionBadge" class="badge version">v17.16</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -134,7 +134,8 @@ video{pointer-events:auto}
   <p class="note" data-en="Create a room and share the code, or join with a code." data-ur="Room banao aur code share karo, ya code se join karo."></p>
   <p class="privnote" data-en="🔒 Privacy: call is not recorded. Screenshot/recording by the other phone cannot be fully blocked in a browser — only share the room code with people you trust." data-ur="🔒 Privacy: call record nahi hoti. Doosray phone ka screenshot/recording browser mein poori tarah roka nahi ja sakta — room code sirf bharosay walay banday ko do."></p>
   <p class="callhint" data-en="1) Tap Create room. 2) Send the invite link to the other phone. 3) Other person opens link and taps Join room. Call connects when both are in." data-ur="1) Room banao dabao. 2) Invite link doosray phone ko bhejo. 3) Doosra banda link khol kar Join room dabaye. Dono aa jayein to call jud jayegi."></p>
-  <div class="callvideos">
+  <button class="big alt" id="btnToggleScreen" data-en="📺 Screen show / hide" data-ur="📺 Screen dikhao / chhupao"></button>
+  <div class="callvideos" id="callVideos">
     <div class="remotebox"><div class="note" data-en="Other person (big screen)" data-ur="Doosra banda (bari screen)"></div><video id="remoteVideo" playsinline autoplay></video></div>
     <div class="localbox"><div class="note" data-en="You (your camera)" data-ur="Tum (tumhara camera)"></div><video id="localVideo" playsinline autoplay muted></video></div>
   </div>
@@ -209,7 +210,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1715"></script>
+<script src="config.js?v=1716"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1401,6 +1402,7 @@ document.addEventListener("visibilitychange",()=>{
   if(v) v.style.filter=document.hidden?"blur(30px)":"";
 });
 $("btnToggleQr").onclick=()=>{ $("qrWrap").classList.toggle("hidden"); };
+$("btnToggleScreen").onclick=()=>{ $("callVideos").classList.toggle("hidden"); };
 $("btnCloseQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnCreateRoom").onclick=()=>startCall(callRoom||makeRoomCode(),false);
 $("btnAudioOnly").onclick=()=>startCall(callRoom||makeRoomCode(),true);
