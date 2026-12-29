@@ -6,7 +6,7 @@ const config = readFileSync(new URL("../config.js", import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? "PASS " : "FAIL ") + name); };
 // V16 preserved
-t("v17 badge", html.includes(">v17.7</span>"));
+t("v17 badge", html.includes(">v17.8</span>"));
 t("sign tab preserved", html.includes('id="panelSign"') && html.includes('id="btnLive"'));
 t("text tab preserved", html.includes('id="panelText"') && html.includes('id="avatarVideo"'));
 t("voice preserved speakText", html.includes("async function speakText"));

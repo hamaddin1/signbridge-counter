@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.7</title>
+<title>SignBridge Counter v17.8</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.7</span>
+  <span id="versionBadge" class="badge version">v17.8</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -204,7 +204,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=177"></script>
+<script src="config.js?v=178"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1309,7 +1309,7 @@ async function startCall(code,audioOnly){
   connectSignal(code);
   showRoom(code);
 }
-let signalRetries=0, makingOffer=false, ignoreOffer=false;
+let signalRetries=0, makingOffer=false, ignoreOffer=false, isPolite=false;
 function connectSignal(code){
   callWS=new WebSocket(signalingBase()+"/signal/"+code);
   callWS.onopen=()=>{ signalRetries=0;
@@ -1318,11 +1318,12 @@ function connectSignal(code){
   callWS.onmessage=async ev=>{
     let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
     try{
-      if(m.type==="peer-joined"){ callStatus("Ringing… other person joined","Ghanti baj rahi hai… doosra banda aa gaya"); await makeOffer(false); }
+      if(m.type==="peer-joined"){ isPolite=false; callStatus("Ringing… other person joined","Ghanti baj rahi hai… doosra banda aa gaya"); await makeOffer(false); }
       else if(m.type==="offer"){
         const collision = makingOffer || callPC.signalingState!=="stable";
-        ignoreOffer = collision;
+        ignoreOffer = !isPolite && collision;
         if(ignoreOffer) return;
+        isPolite=true;
         await callPC.setRemoteDescription(m.sdp);
         await callPC.setLocalDescription();
         wsSend({type:"answer",sdp:callPC.localDescription});
@@ -1382,6 +1383,7 @@ $("btnAudioOnly").onclick=()=>startCall(callRoom||makeRoomCode(),true);
 $("btnJoinRoom").onclick=()=>{
   const code=$("roomCodeIn").value.trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(code)){ callStatus("Enter a valid room code first.","Pehle sahi room code likho."); return; }
+  isPolite=true;
   startCall(code,false);
 };
 $("btnScanQr").onclick=async()=>{
