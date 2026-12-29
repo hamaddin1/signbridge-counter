@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.17</title>
+<title>SignBridge Counter v17.18</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -70,7 +70,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.17</span>
+  <span id="versionBadge" class="badge version">v17.18</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -135,6 +135,8 @@ video{pointer-events:auto}
   <p class="privnote" data-en="🔒 Privacy: call is not recorded. Screenshot/recording by the other phone cannot be fully blocked in a browser — only share the room code with people you trust." data-ur="🔒 Privacy: call record nahi hoti. Doosray phone ka screenshot/recording browser mein poori tarah roka nahi ja sakta — room code sirf bharosay walay banday ko do."></p>
   <p class="callhint" data-en="1) Tap Create room. 2) Send the invite link to the other phone. 3) Other person opens link and taps Join room. Call connects when both are in." data-ur="1) Room banao dabao. 2) Invite link doosray phone ko bhejo. 3) Doosra banda link khol kar Join room dabaye. Dono aa jayein to call jud jayegi."></p>
   <button class="big alt" id="btnToggleScreen" data-en="📺 Screen show / hide" data-ur="📺 Screen dikhao / chhupao"></button>
+  <button class="big alt" id="btnCallTest" data-en="🧪 Call test (camera, mic, server)" data-ur="🧪 Call test (camera, mic, server)"></button>
+  <div class="status" id="callTestOut" style="white-space:pre-wrap"></div>
   <div class="callvideos" id="callVideos">
     <div class="remotebox"><div class="note" data-en="Other person (big screen)" data-ur="Doosra banda (bari screen)"></div><video id="remoteVideo" playsinline autoplay></video></div>
     <div class="localbox"><div class="note" data-en="You (your camera)" data-ur="Tum (tumhara camera)"></div><video id="localVideo" playsinline autoplay muted></video></div>
@@ -213,7 +215,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1717"></script>
+<script src="config.js?v=1718"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -1308,9 +1310,9 @@ async function startCall(code,audioOnly){
     let ra=$("remoteAudio");
     if(!ra){ ra=document.createElement("audio"); ra.id="remoteAudio"; ra.autoplay=true; document.body.appendChild(ra); }
     if(e.track.kind==="audio"){ ra.srcObject=e.streams[0]; ra.muted=false; ra.volume=1; ra.play().catch(()=>{}); }
-    callStatus("Call connected ✓","Call jud gayi ✓");
   };
   callPC.onnegotiationneeded=async()=>{
+    if(!peerPresent) return; // doosra banda aaye tab hi offer bhejo
     try{ makingOffer=true;
       await callPC.setLocalDescription();
       wsSend({type:"offer",sdp:callPC.localDescription});
@@ -1330,21 +1332,22 @@ async function startCall(code,audioOnly){
   connectSignal(code);
   showRoom(code);
 }
-let signalRetries=0, makingOffer=false, ignoreOffer=false, isPolite=false, pendingIce=[];
+let signalRetries=0, makingOffer=false, ignoreOffer=false, isPolite=false, pendingIce=[], peerPresent=false;
 function connectSignal(code){
   callWS=new WebSocket(signalingBase()+"/signal/"+code);
   callWS.onopen=()=>{ signalRetries=0;
     const q=wsQueue; wsQueue=[]; q.forEach(o=>{ try{ callWS.send(JSON.stringify(o)); }catch(e){} });
-    callStatus("Waiting for other person… share code "+code,"Doosre banday ka intezaar hai… code bhejo: "+code); };
+    callStatus(peerPresent?"Connecting…":"Waiting for participant… share code "+code,peerPresent?"Jud raha hai…":"Doosre banday ka intezaar hai… code bhejo: "+code); };
   callWS.onmessage=async ev=>{
     let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
     try{
-      if(m.type==="peer-joined"){ isPolite=false; callStatus("Ringing… other person joined","Ghanti baj rahi hai… doosra banda aa gaya"); await makeOffer(false); }
+      if(m.type==="peer-joined"){ isPolite=false; peerPresent=true; callStatus("Connecting…","Jud raha hai…"); await makeOffer(false); }
       else if(m.type==="offer"){
         const collision = makingOffer || callPC.signalingState!=="stable";
         ignoreOffer = !isPolite && collision;
         if(ignoreOffer) return;
-        isPolite=true;
+        isPolite=true; peerPresent=true;
+        callStatus("Connecting…","Jud raha hai…");
         await callPC.setRemoteDescription(m.sdp);
         for(const c of pendingIce){ try{ await callPC.addIceCandidate(c); }catch(e){} } pendingIce=[];
         await callPC.setLocalDescription();
@@ -1354,7 +1357,7 @@ function connectSignal(code){
         for(const c of pendingIce){ try{ await callPC.addIceCandidate(c); }catch(e){} } pendingIce=[]; } }
       else if(m.type==="ice"){ if(!callPC.remoteDescription){ pendingIce.push(m.candidate); }
         else { try{ await callPC.addIceCandidate(m.candidate); }catch(e){ if(!ignoreOffer) throw e; } } }
-      else if(m.type==="peer-left"){ callStatus("Other person left the call.","Doosra banda call se chala gaya."); }
+      else if(m.type==="peer-left"){ peerPresent=false; callStatus("Other person left the call.","Doosra banda call se chala gaya."); }
       else if(m.type==="room-full"){ callStatus("Room is full (2 people max). End call, then create a new room.","Room bhar gaya hai (sirf 2 banday). Call khatam karke naya room banao."); }
       else if(m.type==="chat"){ receiveCallText(m.text,m.kind); }
     }catch(e){}
@@ -1386,7 +1389,7 @@ function endCall(notify=true){
   try{ callPC&&callPC.close(); }catch(e){}
   if(callStream){ callStream.getTracks().forEach(t=>t.stop()); callStream=null; }
   $("localVideo").srcObject=null; $("remoteVideo").srcObject=null;
-  callPC=null; callWS=null; callRoom=null;
+  callPC=null; callWS=null; callRoom=null; peerPresent=false; pendingIce=[];
   setCallControls(false);
   stopCaptions();
   callStatus("Call ended. Camera/mic off ✓","Call khatam. Camera/mic band ✓");
@@ -1407,6 +1410,33 @@ document.addEventListener("visibilitychange",()=>{
 $("btnShowQr").onclick=()=>{ $("qrWrap").classList.remove("hidden"); };
 $("btnHideQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnToggleScreen").onclick=()=>{ $("callVideos").classList.toggle("hidden"); };
+$("btnCallTest").onclick=async()=>{
+  const out=[]; const show=()=>{ $("callTestOut").textContent=out.join("\n"); };
+  out.push("Test shuru…"); show();
+  try{ const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+    out.push("Camera: PASS, Mic: PASS"); s.getTracks().forEach(t=>t.stop());
+  }catch(e){ out.push("Camera/Mic: FAIL ("+e.name+")"); }
+  show();
+  try{ const r=await fetch((CFG.proxyBaseUrl||"")+"/health"); const j=await r.json();
+    out.push("Signaling server: "+(j.ok?"PASS":"FAIL"));
+  }catch(e){ out.push("Signaling server: FAIL"); }
+  show();
+  const pc=new RTCPeerConnection({iceServers:[
+    {urls:["stun:stun.l.google.com:19302"]},
+    {urls:["turn:openrelay.metered.ca:443"],username:"openrelayproject",credential:"openrelayproject"}
+  ]});
+  pc.createDataChannel("t");
+  const kinds=new Set();
+  pc.onicecandidate=e=>{ if(e.candidate) kinds.add(e.candidate.type); };
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(res=>{ const t=setTimeout(res,6000);
+    pc.onicegatheringstatechange=()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); res(); } }; });
+  out.push("STUN (srflx): "+(kinds.has("srflx")?"PASS":"FAIL"));
+  out.push("TURN relay: "+(kinds.has("relay")?"PASS":"FAIL"));
+  out.push("Offer banana: PASS");
+  out.push("Do phone wali call: NOT TESTED (doosra phone chahiye)");
+  pc.close(); show();
+};
 $("btnCloseQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnCreateRoom").onclick=()=>startCall(callRoom||makeRoomCode(),false);
 $("btnAudioOnly").onclick=()=>startCall(callRoom||makeRoomCode(),true);
