@@ -1,0 +1,13 @@
+name = "signbridge-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+# V17 call signaling rooms (Durable Object, free plan par SQLite-backed)
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "CallRoom"
+
+[[migrations]]
+tag = "v1-call-rooms"
+new_sqlite_classes = ["CallRoom"]
