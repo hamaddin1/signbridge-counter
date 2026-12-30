@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ur"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <title>LinkGuard — Pi users ke liye scam link checker</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0d0a14;color:#f2ecff;overflow-x:hidden}
@@ -57,6 +58,7 @@ footer{max-width:560px;margin:auto;padding:6px 16px 36px;text-align:center;color
   <small id="disclaimer" style="margin-top:12px"></small>
  </div>
  <div class="warnbox" id="passWarn"></div>
+ <div class="card"><button class="big" id="piBtn" onclick="piSignIn()"></button><small id="piStatus" style="margin-top:10px"></small></div>
 </section>
 <section id="tab-links" class="hidden"><div class="card"><p class="meta2" id="linksMeta"></p><div id="links"></div><small id="linksNote" style="margin-top:10px"></small></div></section>
 <section id="tab-kyc" class="hidden"><div class="card"><h2 id="kycTitle" style="margin-top:0"></h2><p class="meta2" id="kycMeta"></p><div id="kycSteps"></div><div class="warnbox" id="kycWarn"></div></div></section>
@@ -64,7 +66,7 @@ footer{max-width:560px;margin:auto;padding:6px 16px 36px;text-align:center;color
 </main>
 <footer id="footer"></footer>
 <script>
-const VERSION="6.0",LAST_CHECKED={ur:"31 December 2026",en:"31 December 2026",ud:"۳۱ دسمبر ۲۰۲۶"};
+const VERSION="7.0",LAST_CHECKED={ur:"31 December 2026",en:"31 December 2026",ud:"۳۱ دسمبر ۲۰۲۶"};
 const SHORTENERS=["bit.ly","tinyurl.com","t.co","goo.gl","cutt.ly","rb.gy","shorturl.at"];
 const OFFICIAL=["minepi.com","pinet.com"];
 const LINKS=[
@@ -104,6 +106,7 @@ copyResult:"Result copy karen",share:"Share karen",resultCopied:"Result copy ho 
 vSafe:"ASAL LAGTA HAI",vBad:"KHATRA — NAKLI LAGTA HAI",vWarn:"SHAK HAI",
 passShort:"Passphrase kabhi kisi ko na den.",
 checkedNote:"Aakhri check: "+LAST_CHECKED.ur+" — asal domains aur steps hamesha asal Pi channels se confirm karen.",
+piBtn:"Pi se sign in karen (sirf Pi Browser mein)",piNote:"Ye sirf tumhara Pi username dikhayega. Koi data save ya bheja nahi jata, passphrase kabhi nahi manga jata. Link check sign in ke baghair bhi chalta hai.",piWait:"Pi Browser ka intezaar hai…",piHello:"Salam, ",piFail:"Sign in nahi hua — ye app Pi Browser mein kholo, phir dobara koshish karo. Link check waisay hi chalta rahega.",
 tips:["Passphrase sirf wallet.pinet.com par, Pi Browser ke andar. Kahin aur manga jaye to woh chor hai.",
 "Pi Core Team kabhi private message mein passphrase, password ya paisa nahi mangti.",
 "Muft Pi, giveaway ya 'double Pi' ka wada hamesha scam hai.",
@@ -139,6 +142,7 @@ copyResult:"Copy result",share:"Share",resultCopied:"Result copied!",
 vSafe:"LOOKS OFFICIAL",vBad:"DANGER — LOOKS FAKE",vWarn:"SUSPICIOUS",
 passShort:"Never give your passphrase to anyone.",
 checkedNote:"Last checked: "+LAST_CHECKED.en+" — always confirm official domains and steps from official Pi channels.",
+piBtn:"Sign in with Pi (Pi Browser only)",piNote:"This only shows your Pi username. No data is saved or sent, and your passphrase is never asked for. Link checking works without signing in.",piWait:"Waiting for Pi Browser…",piHello:"Hello, ",piFail:"Sign-in did not complete — open this app in Pi Browser and try again. Link checking keeps working either way.",
 tips:["Passphrase only at wallet.pinet.com, inside Pi Browser. Asked anywhere else means a thief.",
 "The Pi Core Team never asks for your passphrase, password or money in private messages.",
 "Free Pi, giveaways or 'double your Pi' promises are always scams.",
@@ -174,6 +178,7 @@ copyResult:"نتیجہ کاپی کریں",share:"شیئر کریں",resultCopied
 vSafe:"اصل لگتا ہے",vBad:"خطرہ — نقلی لگتا ہے",vWarn:"شک ہے",
 passShort:"پاس فریز کبھی کسی کو نہ دیں۔",
 checkedNote:"آخری چیک: "+LAST_CHECKED.ud+" — اصل ڈومینز اور مراحل ہمیشہ اصل Pi چینلز سے تصدیق کریں۔",
+piBtn:"Pi سے سائن ان کریں (صرف Pi براؤزر میں)",piNote:"یہ صرف آپ کا Pi صارف نام دکھائے گا۔ کوئی ڈیٹا محفوظ یا بھیجا نہیں جاتا، پاس فریز کبھی نہیں مانگا جاتا۔ لنک چیک سائن ان کے بغیر بھی چلتا ہے۔",piWait:"Pi براؤزر کا انتظار ہے…",piHello:"سلام، ",piFail:"سائن ان مکمل نہیں ہوا — یہ ایپ Pi براؤزر میں کھولیں اور دوبارہ کوشش کریں۔ لنک چیک ویسے ہی چلتا رہے گا۔",
 tips:["پاس فریز صرف wallet.pinet.com پر، Pi براؤزر کے اندر۔ کہیں اور مانگا جائے تو وہ چور ہے۔",
 "Pi کور ٹیم کبھی نجی پیغام میں پاس فریز، پاس ورڈ یا پیسہ نہیں مانگتی۔",
 "مفت Pi، تحفے یا 'دوگنا Pi' کا وعدہ ہمیشہ اسکیم ہے۔",
@@ -225,6 +230,7 @@ function renderAll(){
  $("kycSteps").innerHTML=t().kycSteps.map((s,i)=>`<label class="kycstep${kd[i]?' done':''}"><input type="checkbox" ${kd[i]?'checked':''} onchange="toggleKyc(${i},this)"><span>${s}</span></label>`).join("");
  $("links").innerHTML=LINKS.map(l=>`<div class="linkrow"><div><b>${l.name[lang]}</b><div class="u">${l.domain}</div><div class="meta">${l.note[lang]}</div></div><button onclick="copyDomain('${l.domain}',this)">${t().copy}</button></div>`).join("");
  $("tips").innerHTML=t().tips.map(s=>`<div class="tip">🛡️ ${s}</div>`).join("");
+ $("piBtn").textContent=t().piBtn;if(!window.__piUser)$("piStatus").textContent=t().piNote;else $("piStatus").textContent=t().piHello+window.__piUser;
  $("footer").innerHTML=t().footer;
  renderTabs();
  if(lastCheckedRaw!==null)check(lastCheckedRaw);
@@ -277,4 +283,17 @@ function check(rawOverride){
  show(danger?"bad":"warn",danger?t().badT:t().warnT,esc(host)+"<br>"+reasons.join("<br>"),extracted,mkCopy(host,danger?t().vBad:t().vWarn,reasons[0]));
 }
 renderAll();
+
+// Pi SDK (official: sdk.minepi.com/pi-sdk.js, Pi.init version 2.0). Graceful outside Pi Browser.
+try{if(window.Pi&&Pi.init)Pi.init({version:"2.0",sandbox:false});}catch(e){}
+async function piSignIn(){
+ const st=$("piStatus");st.textContent=t().piWait;
+ try{
+  if(!window.Pi||!Pi.authenticate)throw new Error("no-pi");
+  const auth=await Promise.race([Pi.authenticate(["username"],function(){}),
+    new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},20000)})]);
+  window.__piUser=(auth&&auth.user&&auth.user.username)||"";
+  st.textContent=t().piHello+window.__piUser;
+ }catch(e){st.textContent=t().piFail;}
+}
 </script></body></html>
