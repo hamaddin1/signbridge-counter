@@ -53,7 +53,7 @@ footer{max-width:560px;margin:auto;padding:6px 16px 36px;text-align:center;color
   <label id="checkLabel"></label>
   <textarea id="linkIn" rows="3" placeholder="https://…" autocomplete="off" autocapitalize="none"></textarea>
   <button class="big" id="checkBtn" onclick="check()"></button>
-  <div class="verdict" id="verdict"></div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
   <small id="disclaimer" style="margin-top:12px"></small>
  </div>
  <div class="warnbox" id="passWarn"></div>
@@ -64,7 +64,7 @@ footer{max-width:560px;margin:auto;padding:6px 16px 36px;text-align:center;color
 </main>
 <footer id="footer"></footer>
 <script>
-const VERSION="5.0",LAST_CHECKED={ur:"30 December 2026",en:"30 December 2026",ud:"۳۰ دسمبر ۲۰۲۶"};
+const VERSION="6.0",LAST_CHECKED={ur:"31 December 2026",en:"31 December 2026",ud:"۳۱ دسمبر ۲۰۲۶"};
 const SHORTENERS=["bit.ly","tinyurl.com","t.co","goo.gl","cutt.ly","rb.gy","shorturl.at"];
 const OFFICIAL=["minepi.com","pinet.com"];
 const LINKS=[
@@ -179,12 +179,13 @@ tips:["پاس فریز صرف wallet.pinet.com پر، Pi براؤزر کے ان�
 "مفت Pi، تحفے یا 'دوگنا Pi' کا وعدہ ہمیشہ اسکیم ہے۔",
 "KYC کے پیسے مانگنے والا اسکیم ہے — KYC صرف اصل ایپ میں، مفت ہوتا ہے۔",
 "لنک پر ٹیپ کرنے سے پہلے ڈومین حرف بہ حرف پڑھیں: minepi.com اور pinet.com ہی اصل ہیں۔",
-"شک ہو تو لنک خود لکھ کر minepi.com/safety پر اصل فہرست سے ملائیں۔"]}};let lang=localStorage.getItem("linkguard-lang")||"ur";
+"شک ہو تو لنک خود لکھ کر minepi.com/safety پر اصل فہرست سے ملائیں۔"]}};const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=store.get("linkguard-lang")||"ur";
 let tab=0;
 const $=id=>document.getElementById(id);
 function t(){return T[lang]}
 function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function setLang(l){lang=l;localStorage.setItem("linkguard-lang",l);renderAll()}
+function setLang(l){lang=l;store.set("linkguard-lang",l);renderAll()}
 function showTab(i){tab=i;["check","links","kyc","tips"].forEach((n,j)=>$("tab-"+n).classList.toggle("hidden",j!==i));renderTabs()}
 function renderTabs(){$("tabs").innerHTML=t().tabs.map((n,i)=>`<button class="${i===tab?'on':''}" onclick="showTab(${i})">${n}</button>`).join("")}
 function copyDomain(d,btn){
@@ -198,8 +199,8 @@ function fallbackCopy(d,done){
  document.body.removeChild(ta);done();
 }
 function toggleKyc(i,box){
- const kd=JSON.parse(localStorage.getItem("linkguard-kyc")||"[]");
- kd[i]=box.checked;localStorage.setItem("linkguard-kyc",JSON.stringify(kd));
+ const kd=JSON.parse(store.get("linkguard-kyc")||"[]");
+ kd[i]=box.checked;store.set("linkguard-kyc",JSON.stringify(kd));
  box.closest(".kycstep").classList.toggle("done",box.checked);
 }
 let lastResult="";
@@ -213,14 +214,14 @@ function shareResult(btn){
  else copyResult(btn);
 }
 function renderAll(){
- document.title=t().title;document.documentElement.lang=lang==="en"?"en":"ur";document.documentElement.dir=lang==="ud"?"rtl":"ltr";
+ document.title=t().title;document.documentElement.lang=lang==="en"?"en":lang==="ud"?"ur":"ur-Latn";document.documentElement.dir=lang==="ud"?"rtl":"ltr";
  $("langUr").classList.toggle("on",lang==="ur");$("langEn").classList.toggle("on",lang==="en");$("langUd").classList.toggle("on",lang==="ud");
  $("tagline").textContent=t().tag;$("checkLabel").textContent=t().checkLabel;$("checkBtn").textContent=t().checkBtn;
  $("disclaimer").textContent=t().disclaimer;
  $("passWarn").textContent=t().passWarn;$("linksNote").textContent=t().linksNote;
  $("kycTitle").textContent=t().kycTitle;$("kycWarn").textContent=t().kycWarn;
  $("linksMeta").textContent=t().checkedNote;$("kycMeta").textContent=t().checkedNote;
- const kd=JSON.parse(localStorage.getItem("linkguard-kyc")||"[]");
+ const kd=JSON.parse(store.get("linkguard-kyc")||"[]");
  $("kycSteps").innerHTML=t().kycSteps.map((s,i)=>`<label class="kycstep${kd[i]?' done':''}"><input type="checkbox" ${kd[i]?'checked':''} onchange="toggleKyc(${i},this)"><span>${s}</span></label>`).join("");
  $("links").innerHTML=LINKS.map(l=>`<div class="linkrow"><div><b>${l.name[lang]}</b><div class="u">${l.domain}</div><div class="meta">${l.note[lang]}</div></div><button onclick="copyDomain('${l.domain}',this)">${t().copy}</button></div>`).join("");
  $("tips").innerHTML=t().tips.map(s=>`<div class="tip">🛡️ ${s}</div>`).join("");
@@ -229,7 +230,7 @@ function renderAll(){
  if(lastCheckedRaw!==null)check(lastCheckedRaw);
 }
 function extractLink(raw){
- const m=raw.match(/(?:https?:\/\/)?(?:[a-z0-9][a-z0-9._%+-]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/i);
+ const m=raw.match(/(?:https?:\/\/)?(?:[a-z0-9][a-z0-9._%+-]*@)?(?:(?:\d{1,3}\.){3}\d{1,3}|(?:[a-z0-9-]+\.)+[a-z]{2,})(?::\d+)?(?:\/[^\s<>"']*)?/i);
  if(!m)return null;
  return m[0].replace(/[.,!?;:)\]}'"]+$/,"");
 }
@@ -251,7 +252,7 @@ function check(rawOverride){
  let s=found;if(!/^[a-z]+:\/\//i.test(s))s="https://"+s;
  let u;try{u=new URL(s)}catch(e){return show("neutral",t().noLinkT,t().noLink,extracted)}
  const host=u.hostname.toLowerCase().replace(/^www\./,"");
- if(u.username)return show("bad",t().badT,esc(host)+"<br>"+t().rAt+"<br>"+t().rNotList,extracted,mkCopy(host,t().vBad,t().rAt));
+ if(u.username){const off=OFFICIAL.includes(host)||OFFICIAL.some(d=>host.endsWith("."+d));return show("bad",t().badT,esc(host)+"<br>"+t().rAt+(off?"":"<br>"+t().rNotList),extracted,mkCopy(host,t().vBad,t().rAt))}
  if(/^\d+\.\d+\.\d+\.\d+$/.test(host))return show("bad",t().badT,esc(host)+"<br>"+t().rIp,extracted,mkCopy(host,t().vBad,t().rIp));
  if(SHORTENERS.includes(host)||SHORTENERS.some(d=>host.endsWith("."+d)))
    return show("warn",t().warnT,esc(host)+"<br>"+t().shortWarn,extracted,mkCopy(host,t().vWarn,t().shortWarn));
@@ -267,6 +268,7 @@ function check(rawOverride){
  
  if(OFFICIAL.some(d=>host.startsWith(d+".")))reasons.push(t().rSub);
  else if((sld==="minepi"||sld==="pinet")&&tld!=="com")reasons.push(t().rTld);
+ else if(host.includes("xn--"))reasons.push(t().rLook);
  else if(/minepi|pinet/.test(host))reasons.push(t().rExtra);
  else if(/pi-network|pinetwork/.test(host)||/(^|[.-])pi([.-]|$)/.test(host))reasons.push(t().rLook);
  if(u.protocol!=="https:"&&/^https?:\/\//i.test(found))reasons.push(t().rHttp);
