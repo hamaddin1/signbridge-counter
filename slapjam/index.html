@@ -107,7 +107,7 @@ const HEROES = [
     ability:"Shard magnet pulls time to you, weaker bullets", unlock:"Score 5,000 in one run" },
   { id:"gold",   name:"SOLAR",  title:"The Legend",   color:"#ffd54a", dark:"#e65100", light:"#fff8e1",
     bullet:"#ffe082", speed:1.16, fire:.25, dmg:1.35,bsize:11, hearts:4, magnet:260, shape:"star",
-    ability:"Better at everything, 4 hearts, golden trail", unlock:"Beat the Level 30 boss" }
+    ability:"Better at everything, 4 hearts, golden trail", unlock:"Beat the Level 40 boss" }
 ];
 let unlocks = {};
 try{ unlocks = JSON.parse(store.get("sb_unlocks", "{}")) || {}; }catch(e){ unlocks = {}; }
@@ -137,6 +137,14 @@ let combo = 0, comboT = 0, shake = 0, flash = 0, banner = "", bannerT = 0, overT
 let freezeT = 0, shield = 0, dashCd = 0, dashT = 0, warnT = 0, choiceKind = "level";
 let popups = [], popupT = 0, lockMsg = "", lockMsgT = 0;
 const player = { x: W/2, y: H * .62, tx: W/2, ty: H * .62, r: 34, inv: 0, face: 1, vx: 0 };
+/* hero (body + ring + antenna) always fully inside arena, below HUD/boss bar */
+const ARENA = { minX: 64, maxX: W - 64, minY: 272, maxY: H - 64 };
+const clampHeroPos = () => {
+  player.tx = clamp(player.tx, ARENA.minX, ARENA.maxX);
+  player.ty = clamp(player.ty, ARENA.minY, ARENA.maxY);
+  player.x  = clamp(player.x,  ARENA.minX, ARENA.maxX);
+  player.y  = clamp(player.y,  ARENA.minY, ARENA.maxY);
+};
 let enemies = [], bullets = [], ebullets = [], gems = [], parts = [], pops = [], rings = [], trail = [];
 let boss = null;
 const stars = [];
@@ -144,7 +152,7 @@ for (let i = 0; i < 110; i++) stars.push({ x: Math.random() * W, y: Math.random(
 /* run powers */
 let P = null;
 function freshPowers(){
-  return { rapid:0, shots:1, heavy:0, piercing:false, magnet:0, speed:0,
+  return { rapid:0, shots:1, heavy:0, piercing:false, magnet:0, speed:0, fastBullet:0,
            dash:false, freeze:0, nova:0, secondWind:false, permMagnet:false, revive:0 };
 }
 P = freshPowers();
@@ -272,7 +280,7 @@ function bossDefeated(){
   boss = null;
   if (level === 10) unlockHero("red");
   if (level === 20) unlockHero("green");
-  if (level === 30) unlockHero("gold");
+  if (level === 40) unlockHero("gold");
   banner = "BOSS DEFEATED!"; bannerT = 1.6;
   choiceKind = "boss"; openChoice();
 }
@@ -289,8 +297,8 @@ function hurt(fromX, fromY){
   pop(player.x, player.y - 80, hearts > 0 ? "OUCH!" : "BOOM!", "#ff5252", 44);
   sHurt();
   const a = Math.atan2(player.y - fromY, player.x - fromX);
-  player.tx = clamp(player.x + Math.cos(a) * 150, 50, W - 50);
-  player.ty = clamp(player.y + Math.sin(a) * 150, 250, H - 60);
+  player.tx = clamp(player.x + Math.cos(a) * 150, ARENA.minX, ARENA.maxX);
+  player.ty = clamp(player.y + Math.sin(a) * 150, ARENA.minY, ARENA.maxY);
   if (hearts <= 0){
     if (P.secondWind || P.revive > 0){
       if (P.secondWind) P.secondWind = false; else P.revive--;
@@ -299,7 +307,7 @@ function hurt(fromX, fromY){
       supernovaClear(); sPower();
       return;
     }
-    state = "over"; overT = 0; flash = .8;
+    state = "over"; overT = 0; flash = .8; dragging = false;
     burst(player.x, player.y, hero().color, 70, 640, 11);
     if (score > best){ best = score; store.set("tensec_best", best); }
     sOver();
@@ -313,6 +321,7 @@ const POWER_POOL = [
     desc:"One more bullet per shot", max:() => P.shots >= 3, apply(){ P.shots++; } },
   { id:"heavy",   icon:"💥", name:"Heavy Bullet", desc:"Bigger bullets, +70% damage", max:() => P.heavy >= 4, apply(){ P.heavy++; } },
   { id:"pierce",  icon:"➹", name:"Piercing",     desc:"Bullets pass through enemies", max:() => P.piercing, apply(){ P.piercing = true; } },
+  { id:"fastbullet", icon:"🚀", name:"Fast Bullet", desc:"Bullets fly 25% faster", max:() => P.fastBullet >= 4, apply(){ P.fastBullet++; } },
   { id:"time5",   icon:"⏱", name:"+5 Seconds",   desc:"Every level starts with +5s", max:() => timeBonus >= 20, apply(){ timeBonus += 5; } },
   { id:"magnet",  icon:"🧲", name:"Shard Magnet", desc:"Shards fly to you from farther", max:() => P.magnet >= 3, apply(){ P.magnet++; } },
   { id:"shield",  icon:"🛡", name:"Shield",       desc:"Block the next hit",       max:() => shield >= 2, apply(){ shield++; } },
@@ -335,6 +344,7 @@ function openChoice(){
   const pool = (choiceKind === "boss" ? BOSS_POOL : POWER_POOL).filter(p => !p.max());
   const shuffled = pool.slice().sort(() => Math.random() - .5);
   choiceCards = shuffled.slice(0, choiceKind === "boss" ? 3 : 4);
+  if (!choiceCards.length){ startLevel(level + 1); return; }  /* all maxed: never soft-lock */
   choiceT = 0; state = "choice";
 }
 function pickPower(card){
@@ -355,7 +365,8 @@ function update(dt){
   if (flash > 0) flash = Math.max(0, flash - dt * 2.2);
   if (shake > 0) shake = Math.max(0, shake - dt * 42);
   if (popups.length){ popupT += dt; if (popupT > 2.1){ popups.shift(); popupT = 0; } }
-  for (const p of parts){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; }
+  for (const p of parts){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const damp = Math.pow(.92, dt * 60); p.vx *= damp; p.vy *= damp; }
   parts = parts.filter(p => p.t < p.life);
   for (const p of pops){ p.t += dt; p.y -= 64 * dt; }
   pops = pops.filter(p => p.t < .95);
@@ -384,18 +395,18 @@ function update(dt){
       const a = Math.atan2(player.y - nearE.y, player.x - nearE.x);
       ax = player.x + Math.cos(a) * 300; ay = player.y + Math.sin(a) * 300;
     }
-    player.tx = clamp(ax, 60, W - 60); player.ty = clamp(ay, 270, H - 80);
+    player.tx = clamp(ax, ARENA.minX, ARENA.maxX); player.ty = clamp(ay, ARENA.minY, ARENA.maxY);
   }
   if (keys.left)  player.tx -= 620 * dt;
   if (keys.right) player.tx += 620 * dt;
   if (keys.up)    player.ty -= 620 * dt;
   if (keys.down)  player.ty += 620 * dt;
-  player.tx = clamp(player.tx, 46, W - 46);
-  player.ty = clamp(player.ty, 252, H - 56);
+  clampHeroPos();
   const px = player.x, py = player.y;
-  const follow = Math.min(1, dt * (dashT > 0 ? 30 : 14));
+  const follow = 1 - Math.exp(-dt * (dashT > 0 ? 30 : 14));
   player.x += (player.tx - player.x) * follow;
   player.y += (player.ty - player.y) * follow;
+  clampHeroPos();
   player.vx = (player.x - px) / Math.max(dt, .001);
   player.speedNow = Math.hypot(player.x - px, player.y - py) / Math.max(dt, .001);
   if (Math.abs(player.vx) > 30) player.face = player.vx > 0 ? 1 : -1;
@@ -447,7 +458,8 @@ function update(dt){
     const spread = P.shots === 1 ? [0] : P.shots === 2 ? [-.09, .09] : [-.16, 0, .16];
     for (const off of spread){
       const a = baseA + off;
-      bullets.push({ x: player.x, y: player.y - 6, vx: Math.cos(a) * 940, vy: Math.sin(a) * 940,
+      const bSpeed = 940 * Math.pow(1.25, P.fastBullet);
+      bullets.push({ x: player.x, y: player.y - 6, vx: Math.cos(a) * bSpeed, vy: Math.sin(a) * bSpeed,
                      r: h.bsize + P.heavy * 3, dmg: bulletDmg(), pierce: P.piercing, hitSet: null });
     }
     fireT = fireInterval() * (player.speedNow < 40 ? 4 : 1); sShoot();
@@ -529,7 +541,7 @@ function updateGems(dt){
       const a = Math.atan2(player.y - g.y, player.x - g.x);
       const sp = g.magnet ? 1050 : 700;
       g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp;
-    } else { g.vx *= .9; g.vy *= .9; }
+    } else { const damp = Math.pow(.9, dt * 60); g.vx *= damp; g.vy *= damp; }
     g.x += g.vx * dt; g.y += g.vy * dt;
     if (state === "play" && d < 60){
       gems.splice(i, 1);
@@ -608,8 +620,8 @@ function updateBoss(dt){
 function doDash(){
   if (!P.dash || dashCd > 0 || state !== "play") return;
   const a = Math.atan2(player.ty - player.y, player.tx - player.x);
-  player.tx = clamp(player.x + Math.cos(a) * 320, 46, W - 46);
-  player.ty = clamp(player.y + Math.sin(a) * 320, 252, H - 56);
+  player.tx = clamp(player.x + Math.cos(a) * 320, ARENA.minX, ARENA.maxX);
+  player.ty = clamp(player.y + Math.sin(a) * 320, ARENA.minY, ARENA.maxY);
   dashT = .32; dashCd = 2.2; player.inv = Math.max(player.inv, .4);
   burst(player.x, player.y, hero().light, 16, 300, 8); sPower();
 }
@@ -999,11 +1011,11 @@ function drawPopup(){
 }
 /* title / hero select geometry */
 const TITLE = {
-  heroRowY: 872, heroR: 54,
+  heroRowY: 866, heroR: 54,
   heroX: i => 92 + i * 134,
-  start: { x: W/2 - 200, y: 972, w: 400, h: 92 },
-  music: { x: 96, y: 1100, w: 240, h: 64 },
-  sfx:   { x: 384, y: 1100, w: 240, h: 64 }
+  start: { x: W/2 - 200, y: 1004, w: 400, h: 84 },
+  music: { x: 96, y: 1102, w: 240, h: 60 },
+  sfx:   { x: 384, y: 1102, w: 240, h: 60 }
 };
 function pill(r, label, color, size){
   ctx.fillStyle = color; rr(r.x, r.y, r.w, r.h, r.h / 2); ctx.fill();
@@ -1027,14 +1039,17 @@ function drawTitle(){
   text("SECONDS", W/2, 238, 76, "#ff5252");
   ctx.shadowBlur = 0;
   text("TO LIVE", W/2, 306, 76, "#00e5ff");
+  text("Endless levels — boss every 10 levels.", W/2, 354, 27, "#ffd54a");
+  text("Score is the real competition!", W/2, 388, 27, "#ffd54a");
   const h = hero();
-  drawHero(W/2, 492, 1.55, false, h, false);
-  text(h.name + " — " + h.title, W/2, 602, 42, h.color);
-  wrapText(h.ability, W/2, 644, 27, "#ffffff", 600, 34);
-  statBar("SPEED", h.speed / 1.5, 700, h.color);
-  statBar("BULLET", (h.dmg / h.fire) / 7, 738, h.color);
-  statBar("HEARTS", h.hearts / 4, 776, "#ff4d7e");
-  text("CHOOSE YOUR HERO", W/2, 820, 25, "#b3e5fc");
+  drawHero(W/2, 514, 1.5, false, h, false);
+  text(h.name + " — " + h.title, W/2, 616, 42, h.color);
+  wrapText(h.ability, W/2, 654, 26, "#ffffff", 600, 32);
+  statBar("SPEED", h.speed / 1.5, 706, h.color);
+  statBar("BULLET", (h.dmg / h.fire) / 7, 740, h.color);
+  statBar("HEARTS", h.hearts / 4, 774, "#ff4d7e");
+  if (lockMsgT > 0) text("🔒 " + lockMsg, W/2, 812, 26, "#ffb74d");
+  else text("CHOOSE YOUR HERO", W/2, 812, 25, "#b3e5fc");
   HEROES.forEach((hh, i) => {
     const x = TITLE.heroX(i), y = TITLE.heroRowY;
     if (i === heroIdx){
@@ -1051,16 +1066,16 @@ function drawTitle(){
     drawHero(x, y, .92, false, hh, false);
     ctx.restore();
     if (locked) text("🔒", x, y + 4, 44, "#ffffff");
-    text(hh.name, x, y + TITLE.heroR + 24, 21, i === heroIdx ? "#ffd54a" : "#b3e5fc");
+    text(hh.name, x, y + TITLE.heroR + 22, 21, i === heroIdx ? "#ffd54a" : "#b3e5fc");
+    if (locked) wrapText(hh.unlock, x, y + TITLE.heroR + 46, 17, "#ffb74d", 128, 20);
   });
-  if (lockMsgT > 0) text("🔒 " + lockMsg, W/2, 952, 27, "#ffb74d");
   const blink = .78 + .22 * Math.sin(time * 5);
   ctx.globalAlpha = blink;
   pill(TITLE.start, "▶  TAP TO START", "#ff2e63", 42);
   ctx.globalAlpha = 1;
   pill(TITLE.music, (musicOn ? "♪ MUSIC ON" : "♪ MUSIC OFF"), musicOn ? "#1565c0" : "rgba(255,255,255,.18)", 27);
   pill(TITLE.sfx, (sfxOn ? "🔊 SFX ON" : "🔇 SFX OFF"), sfxOn ? "#1565c0" : "rgba(255,255,255,.18)", 27);
-  if (best > 0) text("BEST  " + best, W/2, 1206, 32, "#ffd54a");
+  if (best > 0) text("BEST  " + best, W/2, 1198, 32, "#ffd54a");
   text("Drag to move • Auto-shoot • Shards = +time • AI-made • Slapjam #4",
        W/2, 1248, 21, "rgba(255,255,255,.55)", "center", 700);
 }
@@ -1218,9 +1233,10 @@ canvas.addEventListener("pointerdown", ev => {
     return;
   }
   if (state === "over"){
-    if (overT > .8){
+    /* ignore stray taps/drags for 1s; restart ONLY via the buttons */
+    if (overT >= 1){
+      if (inRect(p, { x: W/2 - 240, y: 888, w: 480, h: 100 })){ startGame(); return; }
       if (inRect(p, { x: W/2 - 240, y: 1024, w: 480, h: 84 })){ goHome(); return; }
-      startGame();
     }
     return;
   }
@@ -1263,7 +1279,7 @@ addEventListener("keydown", ev => {
     ev.preventDefault();
     if (state === "title") startGame();
     else if (state === "paused") state = "play";
-    else if (state === "over" && overT > .8) startGame();
+    else if (state === "over" && overT >= 1) startGame();
     else if (state === "play") doDash();
   }
   if (k === "p" || k === "escape"){
@@ -1286,11 +1302,19 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ---------------- loop ---------------- */
-let lastT = performance.now();
+/* Fixed-timestep loop: logic advances by REAL elapsed time in 1/120s
+   steps, so the 30s timer takes 30 real seconds and game speed is
+   identical on 60Hz and 120Hz screens. */
+const STEP = 1 / 120;
+let lastT = performance.now(), acc = 0;
 function frame(now){
   let dt = (now - lastT) / 1000; lastT = now;
-  dt = clamp(dt, 0, .05);
-  update(dt); draw();
+  if (!(dt > 0)) dt = 0;
+  acc += Math.min(dt, .25);          /* tab-switch hiccup cap */
+  let guard = 0;
+  while (acc >= STEP && guard++ < 40){ update(STEP); acc -= STEP; }
+  if (guard >= 40) acc = 0;
+  draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1300,7 +1324,14 @@ window.__game = {
   get level(){ return level; }, get timer(){ return timer; },
   get hearts(){ return hearts; }, get kills(){ return kills; },
   get killTarget(){ return killTarget; }, get boss(){ return boss; },
-  get hero(){ return hero().id; }, get choice(){ return choiceCards.map(c =>
+  get hero(){ return hero().id; },
+  get player(){ return { x: player.x, y: player.y, tx: player.tx, ty: player.ty }; },
+  get powers(){ return Object.assign({}, P); },
+  get pool(){ return POWER_POOL.map(p => typeof p.name === "function" ? p.name() : p.name); },
+  get heroes(){ return HEROES.map(h => ({ id: h.id, name: h.name, unlock: h.unlock, locked: !unlocks[h.id] })); },
+  step(dt){ update(dt); },
+  setTimer(v){ timer = v; },
+  setTarget(x, y){ player.tx = x; player.ty = y; }, get choice(){ return choiceCards.map(c =>
     typeof c.name === "function" ? c.name() : c.name); },
   get unlocks(){ return Object.assign({}, unlocks); },
   start: startGame,
