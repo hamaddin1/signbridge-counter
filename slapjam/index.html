@@ -132,6 +132,7 @@ const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx +
 let state = "title";   // title | warning | play | choice | paused | over
 let score = 0, best = +(store.get("tensec_best", 0) || 0);
 let level = 1, hearts = 3, maxHearts = 3, timer = 30, timeBonus = 0, lastTickSec = 30;
+let carryBonus = 0, levelTotal = 30;  /* carryBonus: half leftover (max +10) for next level */
 let kills = 0, killTarget = 10, levelHit = false, spawnT = 0, graceT = 0, fireT = 0;
 let combo = 0, comboT = 0, shake = 0, flash = 0, banner = "", bannerT = 0, overT = 0, time = 0;
 let freezeT = 0, shield = 0, dashCd = 0, dashT = 0, warnT = 0, choiceKind = "level";
@@ -168,7 +169,7 @@ const isBossLevel = lv => lv % 10 === 0;
 function reset(){
   const h = hero();
   score = 0; level = 1; maxHearts = h.hearts; hearts = h.hearts;
-  timeBonus = 0; P = freshPowers(); combo = 0; comboT = 0;
+  timeBonus = 0; carryBonus = 0; P = freshPowers(); combo = 0; comboT = 0;
   shake = 0; flash = 0; popups = []; popupT = 0;
   player.x = player.tx = W/2; player.y = player.ty = H * .62; player.inv = 0;
   startLevel(1, true);
@@ -176,7 +177,8 @@ function reset(){
 function startLevel(lv, first){
   level = lv; kills = 0; levelHit = false;
   killTarget = 8 + lv * 2;
-  timer = 30 + timeBonus; lastTickSec = Math.ceil(timer);
+  timer = 30 + timeBonus + carryBonus; carryBonus = 0;
+  levelTotal = timer; lastTickSec = Math.ceil(timer);
   spawnT = .6; graceT = .7; fireT = 0; freezeT = 0; dashCd = 0; dashT = 0;
   enemies = []; bullets = []; ebullets = []; gems = []; boss = null;
   if (isBossLevel(lv)){
@@ -266,7 +268,9 @@ function supernovaClear(){
   enemies = []; bullets = []; ebullets = [];
   for (const g of gems) g.magnet = true;
 }
+function computeCarry(){ carryBonus = Math.min(Math.max(timer, 0) / 2, 10); }
 function levelCleared(){
+  computeCarry();
   supernovaClear();
   addScore(50 + level * 10, player.x, player.y - 150, "WAVE CLEAR! +" + (50 + level * 10));
   if (!levelHit) addScore(100, player.x, player.y - 104, "PERFECT 30! +100");
@@ -274,6 +278,7 @@ function levelCleared(){
   choiceKind = "level"; openChoice();
 }
 function bossDefeated(){
+  computeCarry();
   supernovaClear();
   addScore(500 + level * 25, player.x, player.y - 150, "BOSS DOWN! +" + (500 + level * 25));
   if (!levelHit) addScore(100, player.x, player.y - 104, "PERFECT 30! +100");
@@ -428,11 +433,11 @@ function update(dt){
     if (boss){
       pop(player.x, player.y - 110, "TIME OUT!", "#ff5252", 52);
       hurt(boss.x, boss.y);
-      if (state === "play"){ timer = 30 + timeBonus; lastTickSec = Math.ceil(timer); }
+      if (state === "play"){ timer = 30 + timeBonus; levelTotal = timer; lastTickSec = Math.ceil(timer); }
     } else {
       pop(player.x, player.y - 110, "TIME OUT!", "#ff5252", 52);
       hurt(player.x, player.y - 200);
-      if (state === "play"){ timer = 30 + timeBonus; lastTickSec = Math.ceil(timer); kills = Math.floor(kills / 2); }
+      if (state === "play"){ timer = 30 + timeBonus; levelTotal = timer; lastTickSec = Math.ceil(timer); kills = Math.floor(kills / 2); }
     }
     if (state !== "play") return;
   }
@@ -547,7 +552,7 @@ function updateGems(dt){
       gems.splice(i, 1);
       combo++; comboT = 1.6;
       const gain = Math.max(.15, .5 - level * .012);
-      timer = Math.min(timer + gain, 30 + timeBonus + 15);
+      timer = Math.min(timer + gain, levelTotal + 15);
       addScore(10, player.x + rand(-36, 36), player.y - 96, "+" + gain.toFixed(1) + "s");
       burst(player.x, player.y - 20, "#ffd54a", 7, 200, 6);
       sGem(combo);
@@ -906,7 +911,7 @@ function drawHUD(){
   ctx.shadowBlur = 24;
   text(Math.max(0, timer).toFixed(1), 0, 0, 76, danger ? "#ff5252" : "#ffffff");
   ctx.restore();
-  const total = 30 + timeBonus, bw = 400, bx = (W - bw) / 2, by = 142;
+  const total = levelTotal, bw = 400, bx = (W - bw) / 2, by = 142;
   ctx.fillStyle = "rgba(255,255,255,.14)"; rr(bx, by, bw, 15, 7); ctx.fill();
   ctx.fillStyle = danger ? "#ff5252" : "#00e5ff";
   rr(bx, by, bw * clamp(timer / total, 0, 1), 15, 7); ctx.fill();
@@ -963,7 +968,7 @@ function drawArena(){
       ctx.strokeStyle = "rgba(125,249,255,.85)"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(player.x, player.y, 66 + Math.sin(time * 5) * 3, 0, 6.283); ctx.stroke();
     }
-    const frac = clamp(timer / (30 + timeBonus), 0, 1);
+    const frac = clamp(timer / levelTotal, 0, 1);
     ctx.lineWidth = 9; ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(255,255,255,.16)";
     ctx.beginPath(); ctx.arc(player.x, player.y, 56, 0, 6.283); ctx.stroke();
@@ -1081,8 +1086,8 @@ function drawTitle(){
 }
 function choiceRects(){
   if (choiceKind === "boss")
-    return choiceCards.map((c, i) => ({ x: 80, y: 420 + i * 196, w: W - 160, h: 172 }));
-  return choiceCards.map((c, i) => ({ x: 36 + (i % 2) * 336, y: 430 + Math.floor(i / 2) * 300, w: 312, h: 272 }));
+    return choiceCards.map((c, i) => ({ x: 80, y: 448 + i * 196, w: W - 160, h: 172 }));
+  return choiceCards.map((c, i) => ({ x: 36 + (i % 2) * 336, y: 458 + Math.floor(i / 2) * 300, w: 312, h: 272 }));
 }
 function drawChoice(){
   ctx.fillStyle = "rgba(3,6,24,.78)"; ctx.fillRect(0, 0, W, H);
@@ -1090,6 +1095,11 @@ function drawChoice(){
        W/2, 300, 52, choiceKind === "boss" ? "#ffd54a" : "#7df9ff");
   text(choiceKind === "boss" ? "Choose a special permanent power" : "Choose 1 power — time is paused",
        W/2, 356, 29, "#ffffff", "center", 700);
+  if (carryBonus > 0){
+    const b = Math.round(carryBonus * 10) / 10;
+    text("⏱ Level clear! +" + (b % 1 ? b.toFixed(1) : b) + "s bonus time next level",
+         W/2, 406, 30, "#ffd54a", "center", 800);
+  }
   const rects = choiceRects();
   choiceCards.forEach((c, i) => {
     const r = rects[i];
@@ -1324,6 +1334,8 @@ window.__game = {
   get level(){ return level; }, get timer(){ return timer; },
   get hearts(){ return hearts; }, get kills(){ return kills; },
   get killTarget(){ return killTarget; }, get boss(){ return boss; },
+  get carryBonus(){ return carryBonus; }, get levelTotal(){ return levelTotal; },
+  clearLevel(){ if (state === "play") levelCleared(); },
   get hero(){ return hero().id; },
   get player(){ return { x: player.x, y: player.y, tx: player.tx, ty: player.ty }; },
   get powers(){ return Object.assign({}, P); },
