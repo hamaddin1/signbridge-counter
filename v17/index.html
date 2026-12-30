@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.21</title>
+<title>SignBridge Counter v17.22</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -71,7 +71,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.21</span>
+  <span id="versionBadge" class="badge version">v17.22</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -216,7 +216,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1721"></script>
+<script src="config.js?v=1722"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -279,7 +279,7 @@ function renderCaption(){
 
 // Har status/error message dono zuban mein yaad rakho, taake language
 // badalte hi screen wala message bhi usi zuban mein ho jaye.
-const VOICE_STATUS_DEFAULT = {en:"🔊 Voice status will appear here", ur:"🔊 Voice status will appear here"};
+const VOICE_STATUS_DEFAULT = {en:"🔊 Voice status will appear here", ur:"🔊 Awaz ka status yahan aayega"};
 let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}, voiceStatus:{en:VOICE_STATUS_DEFAULT.en, ur:VOICE_STATUS_DEFAULT.ur}};
 let speaking = false;
 let autoVoiceOn = store.get("sb-auto-voice") !== "off"; // naya tarjuma aate hi khud awaz, default ON, OFF yaad rehta hai
@@ -338,7 +338,7 @@ function applyLang(){
       : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; live mode is needed for real translation.");
   renderPresets();
   if(typeof renderHistory==="function") renderHistory();
-  try{ if(typeof renderCallStatus==="function") renderCallStatus(); }catch(e){}
+  try{ if(typeof renderCallStatus==="function") renderCallStatus(); if(typeof renderMuteCamLabels==="function") renderMuteCamLabels(); }catch(e){}
   try{ if(typeof renderEmergency==="function") renderEmergency(); }catch(e){}
   try{ if(typeof renderTel==="function") renderTel(); }catch(e){}
   store.set("sb-lang", lang);
@@ -1228,9 +1228,16 @@ let callReconnectTimer=null, callEndedByMe=false, qrScanStream=null;
 const EMERGENCY=[["Help me","Meri madad karo"],["Call emergency services","Emergency ko call karo"],["I need assistance","Mujhe madad chahiye"],["I cannot hear you","Main sun nahi sakta"],["Please type your message","Apna message likh kar bhejein"],["Please speak slowly","Ahista bolein"],["I need a doctor","Mujhe doctor chahiye"]];
 let lastCallStatus={en:"",ur:""};
 function callStatus(en,ur){ lastCallStatus={en:en||"",ur:ur||en||""}; renderCallStatus(); }
+function renderMuteCamLabels(){
+  const at=callStream&&callStream.getAudioTracks()[0], vt=callStream&&callStream.getVideoTracks()[0];
+  $("btnMute").textContent=at&&!at.enabled?(lang==="ur"?"🎙 Awaz chalu karo":"🎙 Unmute"):(lang==="ur"?"🎙 Awaz band":"🎙 Mute");
+  $("btnCamOff").textContent=vt&&!vt.enabled?(lang==="ur"?"📷 Camera chalu karo":"📷 Camera on"):(lang==="ur"?"📷 Camera band":"📷 Camera off");
+}
 function renderCallStatus(){ const el=$("callStatus"); if(el) el.textContent = lang==="ur" ? lastCallStatus.ur : lastCallStatus.en; }
-function setCallControls(on){
-  ["btnMute","btnCamOff","btnFlipCam","btnEndCall","btnSendMsg","btnReplayVoice","btnCallAvatar","btnCallTranslate"].forEach(id=>{ const b=$(id); if(b) b.disabled=!on; });
+let callControlsOn=false;
+function setCallControls(on){ callControlsOn=on;
+  document.querySelectorAll("#emergencyGrid button").forEach(b=>b.disabled=!on);
+  ["btnMute","btnCamOff","btnFlipCam","btnSpeaker","btnEndCall","btnSendMsg","btnReplayVoice","btnCallAvatar","btnCallTranslate","btnCaptions","btnCallAvatarSlow","btnCallAvatarReplay"].forEach(id=>{ const b=$(id); if(b) b.disabled=!on; });
 }
 function showCallTab(){
   $("panelSign").classList.add("hidden"); $("panelText").classList.add("hidden");
@@ -1272,15 +1279,20 @@ $("btnCopyInvite").onclick=async()=>{
 };
 $("btnShareInvite").onclick=async()=>{
   const url=$("inviteLink").value;
-  if(navigator.share){ try{ await navigator.share({title:"SignBridge call",text:"Join my SignBridge video call",url}); }catch(e){} }
+  if(navigator.share){ try{ await navigator.share({title:"SignBridge call",text:lang==="ur"?"Meri SignBridge video call join karo":"Join my SignBridge video call",url}); }catch(e){} }
   else $("btnCopyInvite").click();
 };
 async function getCallMedia(){
   if(callStream && callStream.getTracks().some(t=>t.readyState==="live")) return callStream;
-  callStream=await navigator.mediaDevices.getUserMedia({
-    audio:{echoCancellation:{exact:true},noiseSuppression:{exact:true},autoGainControl:{exact:true}},
-    video: callAudioOnly ? false : {facingMode:callFacing,width:{ideal:720},height:{ideal:960},aspectRatio:{ideal:0.75}}
-  });
+  const vid=callAudioOnly ? false : {facingMode:callFacing,width:{ideal:720},height:{ideal:960},aspectRatio:{ideal:0.75}};
+  try{
+    callStream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:{exact:true},noiseSuppression:{exact:true},autoGainControl:{exact:true}}, video:vid});
+  }catch(e){
+    // Kuch phone exact echo setting nahi maante: naram setting se dobara try.
+    callStream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}, video:vid});
+  }
   $("localVideo").srcObject=callStream;
   return callStream;
 }
@@ -1306,7 +1318,7 @@ async function startCall(code,audioOnly){
   setCallControls(true);
   const ice=[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}];
   try{
-    const tr=await fetch((CFG.proxyBaseUrl||"")+"/turn-credentials");
+    const tr=await fetch((CFG.proxyBaseUrl||"")+"/turn-credentials",{signal:AbortSignal.timeout?AbortSignal.timeout(4000):undefined});
     if(tr.ok){ const tj=await tr.json(); (tj.iceServers||[]).forEach(s=>ice.push(s)); }
   }catch(e){}
   if(CFG.turnUrl) ice.push({urls:CFG.turnUrl,username:CFG.turnUsername||"",credential:CFG.turnCredential||""});
@@ -1400,7 +1412,9 @@ function endCall(notify=true){
   try{ callPC&&callPC.close(); }catch(e){}
   if(callStream){ callStream.getTracks().forEach(t=>t.stop()); callStream=null; }
   $("localVideo").srcObject=null; $("remoteVideo").srcObject=null;
-  callPC=null; callWS=null; callRoom=null; peerPresent=false; pendingIce=[];
+  callPC=null; callWS=null; callRoom=null; peerPresent=false; pendingIce=[]; wsQueue=[];
+  const ra=$("remoteAudio"); if(ra) ra.srcObject=null;
+  renderMuteCamLabels();
   setCallControls(false);
   stopCaptions();
   callStatus("Call ended. Camera/mic off ✓","Call khatam. Camera/mic band ✓");
@@ -1502,13 +1516,13 @@ $("btnMute").onclick=()=>{
   if(!callStream){ callStatus("Start a call first.","Pehle call shuru karo."); return; }
   const t=callStream.getAudioTracks()[0]; if(!t) return;
   t.enabled=!t.enabled;
-  $("btnMute").textContent=t.enabled?(lang==="ur"?"🎙 Awaz band":"🎙 Mute"):(lang==="ur"?"🎙 Awaz chalu karo":"🎙 Unmute");
+  renderMuteCamLabels();
 };
 $("btnCamOff").onclick=()=>{
   if(!callStream){ callStatus("Start a call first.","Pehle call shuru karo."); return; }
   const t=callStream.getVideoTracks()[0]; if(!t){ callStatus("Audio-only call, no camera.","Sirf awaz wali call hai, camera nahi."); return; }
   t.enabled=!t.enabled;
-  $("btnCamOff").textContent=t.enabled?(lang==="ur"?"📷 Camera band":"📷 Camera off"):(lang==="ur"?"📷 Camera chalu karo":"📷 Camera on");
+  renderMuteCamLabels();
 };
 $("btnFlipCam").onclick=async()=>{
   if(!callStream||!callStream.getVideoTracks().length){ callStatus("Start a video call first.","Pehle video call shuru karo."); return; }
@@ -1629,6 +1643,7 @@ function renderEmergency(){
   EMERGENCY.forEach(([en,ur])=>{
     const b=document.createElement("button"); b.className="preset";
     b.textContent="🚨 "+(lang==="ur"?ur:en);
+    b.disabled=!callControlsOn;
     b.onclick=()=>sendCallText(en,"emergency");
     g.appendChild(b);
   });
@@ -1653,6 +1668,8 @@ $("btnTelCall").addEventListener("click",e=>{
   if($("btnTelCall").classList.contains("teldisabled")){ e.preventDefault(); renderTel(); $("phoneNumberIn").focus(); }
 });
 renderTel();
+$("historyOptIn").checked=store.get("sb-history-opt")==="on";
+$("historyOptIn").addEventListener("change",e=>store.set("sb-history-opt",e.target.checked?"on":"off"));
 // Invite link se aaya ho to code bhar do
 (function(){
   const m=location.search.match(/room=([A-Za-z0-9]{4,8})/);
