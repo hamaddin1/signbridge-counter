@@ -64,7 +64,7 @@ footer{max-width:560px;margin:auto;padding:6px 16px 36px;text-align:center;color
 </main>
 <footer id="footer"></footer>
 <script>
-const VERSION="3.0",LAST_CHECKED={ur:"30 December 2026",en:"30 December 2026",ud:"۳۰ دسمبر ۲۰۲۶"};
+const VERSION="4.0",LAST_CHECKED={ur:"30 December 2026",en:"30 December 2026",ud:"۳۰ دسمبر ۲۰۲۶"};
 const SHORTENERS=["bit.ly","tinyurl.com","t.co","goo.gl","cutt.ly","rb.gy","shorturl.at"];
 const OFFICIAL=["minepi.com","pinet.com"];
 const LINKS=[
@@ -75,7 +75,7 @@ const LINKS=[
  {name:{ur:"Support",en:"Support",ud:"سپورٹ"},domain:"minepi.com/support",note:{ur:"Scam report yahan karo",en:"Report scams here",ud:"اسکیم کی رپورٹ یہاں کریں"}},
  {name:{ur:"Pi Next Hackathon",en:"Pi Next Hackathon",ud:"Pi Next ہیکاتھون"},domain:"minepi.com/pi-next",note:{ur:"Hackathon ki asal maloomat",en:"Official hackathon information",ud:"ہیکاتھون کی اصل معلومات"}}];
 const T={
-ur:{tag:"Pi users ke liye scam link pehchanne mein madad — nakli link pehchano, asal link istemal karo.",
+ur:{title:"LinkGuard — Pi users ke liye scam link checker",tag:"Pi users ke liye scam link pehchanne mein madad — nakli link pehchano, asal link istemal karo.",
 tabs:["Link Check","Asal Links","KYC Guide","Hifazat Tips"],
 checkLabel:"Shak wala link ya poora message yahan chipkao (paste karo)",checkBtn:"Check karo",
 disclaimer:"Note: ye tool sirf domain ka naam asal list se milata hai. Ye kisi website ke mehfooz honay ki guarantee nahi deta.",
@@ -110,7 +110,7 @@ tips:["Passphrase sirf wallet.pinet.com par, Pi Browser ke andar. Kahin aur mang
 "KYC ke paisay mangne wala scam hai — KYC sirf asal app mein, muft hota hai.",
 "Link par tap karne se pehle domain harf-ba-harf parho: minepi.com aur pinet.com hi asal hain.",
 "Shak ho to link khud type karke minepi.com/safety par asal list se milao."]},
-en:{tag:"Helps Pi users spot scam links — recognise fake links, use official ones.",
+en:{title:"LinkGuard — Scam link checker for Pi users",tag:"Helps Pi users spot scam links — recognise fake links, use official ones.",
 tabs:["Link Check","Official Links","KYC Guide","Safety Tips"],
 checkLabel:"Paste the suspicious link or the whole message here",checkBtn:"Check link",
 disclaimer:"Note: this tool only compares the domain name with the official list. It does not guarantee that any website is safe.",
@@ -145,7 +145,7 @@ tips:["Passphrase only at wallet.pinet.com, inside Pi Browser. Asked anywhere el
 "Anyone charging for KYC is a scam — KYC is free, only in the official app.",
 "Before tapping a link, read the domain letter by letter: only minepi.com and pinet.com are official.",
 "If in doubt, type minepi.com/safety yourself and compare with the official list."]},
-ud:{tag:"Pi صارفین کو اسکیم لنک پہچاننے میں مدد — نقلی لنک پہچانیں، اصل لنک استعمال کریں۔",
+ud:{title:"LinkGuard — Pi صارفین کے لیے اسکیم لنک چیکر",tag:"Pi صارفین کو اسکیم لنک پہچاننے میں مدد — نقلی لنک پہچانیں، اصل لنک استعمال کریں۔",
 tabs:["لنک چیک","اصل لنکس","KYC گائیڈ","حفاظت ٹپس"],
 checkLabel:"مشکوک لنک یا پورا پیغام یہاں چسپاں کریں",checkBtn:"چیک کریں",
 disclaimer:"نوٹ: یہ ٹول صرف ڈومین کا نام اصل فہرست سے ملاتا ہے۔ یہ کسی ویب سائٹ کے محفوظ ہونے کی ضمانت نہیں دیتا۔",
@@ -213,7 +213,7 @@ function shareResult(btn){
  else copyResult(btn);
 }
 function renderAll(){
- document.documentElement.lang=lang==="en"?"en":"ur";document.documentElement.dir=lang==="ud"?"rtl":"ltr";
+ document.title=t().title;document.documentElement.lang=lang==="en"?"en":"ur";document.documentElement.dir=lang==="ud"?"rtl":"ltr";
  $("langUr").classList.toggle("on",lang==="ur");$("langEn").classList.toggle("on",lang==="en");$("langUd").classList.toggle("on",lang==="ud");
  $("tagline").textContent=t().tag;$("checkLabel").textContent=t().checkLabel;$("checkBtn").textContent=t().checkBtn;
  $("disclaimer").textContent=t().disclaimer;
@@ -225,15 +225,18 @@ function renderAll(){
  $("links").innerHTML=LINKS.map(l=>`<div class="linkrow"><div><b>${l.name[lang]}</b><div class="u">${l.domain}</div><div class="meta">${l.note[lang]}</div></div><button onclick="copyDomain('${l.domain}',this)">${t().copy}</button></div>`).join("");
  $("tips").innerHTML=t().tips.map(s=>`<div class="tip">🛡️ ${s}</div>`).join("");
  $("footer").innerHTML=t().footer;
- $("verdict").className="verdict";renderTabs();
+ renderTabs();
+ if(lastCheckedRaw!==null)check(lastCheckedRaw);
 }
 function extractLink(raw){
- const m=raw.match(/https?:\/\/[^\s<>"']+/i)||raw.match(/(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/i);
+ const m=raw.match(/(?:https?:\/\/)?(?:[a-z0-9][a-z0-9._%+-]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/i);
  if(!m)return null;
  return m[0].replace(/[.,!?;:)\]}'"]+$/,"");
 }
-function check(){
- const raw=$("linkIn").value.trim(),v=$("verdict");
+let lastCheckedRaw=null;
+function check(rawOverride){
+ const raw=(rawOverride!==undefined?rawOverride:$("linkIn").value).trim(),v=$("verdict");
+ lastCheckedRaw=raw;
  const show=(cls,title,body,extracted,copyInfo)=>{
    v.className="verdict "+cls;
    let btns="";
@@ -248,6 +251,7 @@ function check(){
  let s=found;if(!/^[a-z]+:\/\//i.test(s))s="https://"+s;
  let u;try{u=new URL(s)}catch(e){return show("neutral",t().noLinkT,t().noLink,extracted)}
  const host=u.hostname.toLowerCase().replace(/^www\./,"");
+ if(u.username)return show("bad",t().badT,esc(host)+"<br>"+t().rAt+"<br>"+t().rNotList,extracted,mkCopy(host,t().vBad,t().rAt));
  if(/^\d+\.\d+\.\d+\.\d+$/.test(host))return show("bad",t().badT,esc(host)+"<br>"+t().rIp,extracted,mkCopy(host,t().vBad,t().rIp));
  if(SHORTENERS.includes(host)||SHORTENERS.some(d=>host.endsWith("."+d)))
    return show("warn",t().warnT,esc(host)+"<br>"+t().shortWarn,extracted,mkCopy(host,t().vWarn,t().shortWarn));
@@ -260,7 +264,7 @@ function check(){
  const labels=host.split(".");
  const sld=labels.length>=2?labels[labels.length-2]:"";
  const tld=labels[labels.length-1];
- if(u.username||found.includes("@"))reasons.push(t().rAt);
+ 
  if(OFFICIAL.some(d=>host.startsWith(d+".")))reasons.push(t().rSub);
  else if((sld==="minepi"||sld==="pinet")&&tld!=="com")reasons.push(t().rTld);
  else if(/minepi|pinet/.test(host))reasons.push(t().rExtra);
