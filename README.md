@@ -16,6 +16,8 @@ English + Roman Urdu, mobile-first. Live demo: https://hamaddin1.github.io/signb
   medicine please") lets anyone test recognition without knowing ASL.
 - **Text → Sign:** type or tap a preset phrase → `POST /sign/generations`
   signing avatar video with caption.
+- **Voice:** results and typed replies are spoken via `POST /audio/speech`
+  (server MP3 through the proxy), with browser speech as backup.
 
 ## Architecture
 - Static page (`index.html`, `config.js`) — no API key in the browser, ever.
@@ -24,6 +26,8 @@ English + Roman Urdu, mobile-first. Live demo: https://hamaddin1.github.io/signb
   - `POST /sign/translations` (+ `GET /sign/translations/:id` polling)
   - `POST /sign/generations` (+ `GET /sign/generations/:id` polling)
   - `POST /realtime/client_secrets` (fixed session config, 120s expiry)
+  - `POST /audio/speech` (text-to-speech MP3, text capped at 1000 chars)
+  Four Sign-Speak API surfaces in total, all through the proxy.
   to `https://api.sign-speak.com/v1` with `Authorization: Bearer <key>`.
 - Clip cap 12s in the app, 25MB cap in the proxy.
 - If `proxyBaseUrl` in `config.js` is empty the app runs in clearly-labelled DEMO mode.

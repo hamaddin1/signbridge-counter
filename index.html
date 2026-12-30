@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v16</title>
+<title>SignBridge Counter v16.1</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -25,10 +25,10 @@ video{width:100%;max-width:100%;border-radius:14px;background:#000;aspect-ratio:
 .cam-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#cfe3d8;background:#111;border-radius:14px;font-size:17px;font-weight:700}
 .big{min-height:72px;width:100%;max-width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;overflow-wrap:anywhere}
 .rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
-.big:disabled{opacity:.75;cursor:default}
+.big:disabled{opacity:.45;cursor:default;filter:grayscale(1)}
 .autovoice{min-height:56px;width:100%;max-width:100%;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-weight:800;font-size:16px;padding:10px;margin-top:8px;cursor:pointer;overflow-wrap:anywhere}
 .autovoice.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
-button:disabled{color:#e8f5ee;opacity:.75}
+button:disabled{color:#9aa7b4;opacity:.45;filter:grayscale(1)}
 .result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .note{color:#b9cdc2;font-size:14px}
 textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
@@ -58,7 +58,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v16</span>
+  <span id="versionBadge" class="badge version">v16.1</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -120,7 +120,7 @@ footer{color:#b9cdc2;font-size:13px;margin-top:18px;line-height:1.5;overflow-wra
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=16"></script>
+<script src="config.js?v=161"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -186,7 +186,7 @@ function renderCaption(){
 const VOICE_STATUS_DEFAULT = {en:"🔊 Voice status will appear here", ur:"🔊 Awaz ka status yahan aayega"};
 let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}, voiceStatus:{en:VOICE_STATUS_DEFAULT.en, ur:VOICE_STATUS_DEFAULT.ur}};
 let speaking = false;
-let autoVoiceOn = true; // naya tarjuma aate hi khud awaz, default ON
+let autoVoiceOn = store.get("sb-auto-voice") !== "0"; // default ON, OFF refresh ke baad bhi yaad
 function renderAutoVoice(){
   // Auto voice wala button dono tabs mein hai, dono hamesha ek jaisay dikhte hain.
   ["btnAutoVoice","btnAutoVoiceText"].forEach(id=>{
@@ -248,13 +248,10 @@ function renderPresets(){
     const b = document.createElement("button");
     b.type = "button";
     b.className = "preset";
-    b.textContent = p[2] + " " + (lang==="ur" ? p[1] : p[0]);
-    const s = document.createElement("small");
-    s.textContent = lang==="ur" ? p[0] : p[1];
-    b.appendChild(s);
+    b.textContent = p[2] + " " + (lang==="ur" ? p[1] : p[0]); // sirf chuni hui zuban
     b.addEventListener("pointerdown", primeSpeechAudio);
     b.onclick = ()=>{
-      $("textIn").value = p[0]; updateCounter(); showAvatar(p[0], p[1]);
+      $("textIn").value = p[0]; store.set("sb-text", p[0]); updateCounter(); showAvatar(p[0], p[1]);
       // Neeche wala jumla dabate hi us ki awaz bhi aaye, Auto voice ON ho to.
       if(autoVoiceOn) speakText(p[0], true);
       else setVoiceStatus("Auto voice is OFF. Tap Speak this text to hear it.", "Khud awaz OFF hai. Sunne ke liye Likha hua sunao dabao.");
@@ -818,10 +815,10 @@ async function speakText(text, isAuto){
       setTimeout(()=>{ if(token === speechToken && !speaking) setVoiceStatus(VOICE_STATUS_DEFAULT.en, VOICE_STATUS_DEFAULT.ur); }, 3000);
     }else{
       if(/trying phone voice/.test(statusMsg.voiceStatus.en)){
-        setVoiceStatus("Voice failed: server and phone voice both failed. Sound on karke Speak dobara dabao.",
+        setVoiceStatus("Voice failed: server and phone voice both failed. Turn sound on and tap Speak again.",
           "Awaz fail: server aur phone dono ki awaz nahi chali. Sound on karke Speak dobara dabao.");
       }else{
-        setVoiceStatus("Voice failed. Sound on karke Speak dobara dabao.",
+        setVoiceStatus("Voice failed. Turn sound on and tap Speak again.",
           "Awaz fail ho gayi. Sound on karke Speak dobara dabao.");
       }
       setStatus("signStatus",
@@ -898,6 +895,7 @@ $("btnTextSpeak").onclick = ()=>{
 };
 function toggleAutoVoice(){
   autoVoiceOn = !autoVoiceOn;
+  store.set("sb-auto-voice", autoVoiceOn ? "1" : "0");
   renderAutoVoice();
   if(!autoVoiceOn && speaking && speechIsAuto) stopSpeech();
 }
@@ -921,7 +919,18 @@ $("btnSpeedSlow").onclick = ()=>setAvatarSpeed(0.6);
 $("btnSpeedNormal").onclick = ()=>setAvatarSpeed(1);
 $("avatarVideo").addEventListener("loadedmetadata", applyAvatarSpeed);
 $("avatarVideo").addEventListener("play", ()=>{ applyAvatarSpeed(); $("btnReplay").classList.add("hidden"); });
-$("avatarVideo").addEventListener("ended", ()=>{ $("btnReplay").classList.remove("hidden"); });
+let avatarPlays = 0;
+$("avatarVideo").addEventListener("play", ()=>{ avatarPlays++; });
+$("avatarVideo").addEventListener("ended", ()=>{
+  const v = $("avatarVideo");
+  // Chhoti clip (<4s) kul 3 dafa ahista chalao taake jumla samajh aaye.
+  if(v.duration && v.duration < 4 && avatarPlays < 3){
+    v.currentTime = 0; v.playbackRate = Math.min(avatarSpeed, 0.6);
+    v.play().catch(()=>{ $("btnReplay").classList.remove("hidden"); });
+    return;
+  }
+  $("btnReplay").classList.remove("hidden");
+});
 $("avatarVideo").addEventListener("canplay", ()=>{
   $("avatarProgress").classList.add("hidden");
   $("avatarFace").classList.add("hidden");
@@ -937,6 +946,7 @@ $("avatarVideo").addEventListener("error", ()=>{
 });
 $("btnReplay").onclick = async ()=>{
   const video = $("avatarVideo");
+  avatarPlays = 0;
   video.currentTime = 0;
   applyAvatarSpeed();
   try{ await video.play(); }catch(e){}
@@ -949,6 +959,7 @@ async function showAvatar(text, urText){
   lastCaptionEn = text;
   lastCaptionUr = urText || "";
   const video = $("avatarVideo");
+  avatarPlays = 0;
   video.pause(); video.removeAttribute("src"); video.load();
   video.classList.add("hidden");
   $("btnReplay").classList.add("hidden");
@@ -991,7 +1002,7 @@ async function showAvatar(text, urText){
     if(token === avatarToken) $("btnSign").disabled = false;
   }
 }
-$("textIn").addEventListener("input", updateCounter);
+$("textIn").addEventListener("input", ()=>{ store.set("sb-text", $("textIn").value); updateCounter(); });
 $("btnSign").onclick = ()=>{
   const t = $("textIn").value.trim();
   if(!t){ setStatus("textStatus","Type something first.","Pehle kuch likho."); return; }
@@ -1005,7 +1016,7 @@ function blobToBase64(blob){ return new Promise((res,rej)=>{ const fr=new FileRe
 // --- Live mode (WebRTC): jawab stop ke ~1–2s baad, clip wale 8–10s ke bajaye ---
 // Docs naap: glimpse final 0.86s, glance 1.91s (median, slr.stop se final caption).
 // Session ek dafa khulta hai (admission kuch second), phir har ishaara tez.
-let livePC=null, liveEvents=null, liveCallUrl=null, liveSecret=null, liveState="off", liveStopAt=0;
+let livePC=null, liveEvents=null, liveCallUrl=null, liveSecret=null, liveState="off", liveStopAt=0, liveConnectTimer=null;
 function liveBtnLabel(){
   const b=$("btnLive");
   if(liveState==="off") b.textContent = lang==="ur" ? "⚡ Live mode (tez, 2–3 second)" : "⚡ Live mode (fast, 2–3s)";
@@ -1016,6 +1027,13 @@ function liveBtnLabel(){
 }
 async function liveConnect(){
   liveState="connecting"; liveBtnLabel();
+  clearTimeout(liveConnectTimer);
+  liveConnectTimer = setTimeout(()=>{
+    if(liveState==="connecting"){
+      liveClose();
+      setStatus("signStatus","Live could not connect in 12 seconds. Check internet and tap Live to try again, or record a clip.","Live 12 second mein nahi juda. Net check karke dobara Live dabao, ya clip record karo.");
+    }
+  }, 12000);
   setStatus("signStatus","Opening live session, a few seconds…","Live session khul raha hai, kuch second…");
   const mint = await fetchJson(CFG.proxyBaseUrl + "/realtime/client_secrets", {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}, 20000);
   liveSecret = mint.client_secret && mint.client_secret.value;
@@ -1062,6 +1080,7 @@ function liveSend(ev){
 }
 function liveHandle(ev){
   if(ev.type==="session.admitted"){
+    clearTimeout(liveConnectTimer);
     liveState="ready"; liveBtnLabel();
     setStatus("signStatus","Live ready. Press the button and sign.","Live tayyar hai. Button dabao aur ishaara karo.");
   }else if(ev.type==="session.waiting"){
@@ -1080,6 +1099,7 @@ function liveHandle(ev){
   }
 }
 function liveClose(){
+  clearTimeout(liveConnectTimer);
   try{ if(liveCallUrl&&liveSecret) fetch(liveCallUrl,{method:"DELETE",headers:{Authorization:"Bearer "+liveSecret}}).catch(()=>{}); }catch(e){}
   try{ if(livePC) livePC.close(); }catch(e){}
   livePC=null; liveEvents=null; liveCallUrl=null; liveSecret=null; liveState="off"; liveBtnLabel();
@@ -1106,6 +1126,7 @@ $("btnLive").onclick = async ()=>{
 };
 
 $("btnSpeak").disabled = false;
+{ const savedText = store.get("sb-text"); if(savedText) $("textIn").value = savedText.slice(0,300); updateCounter(); }
 applyAvatarSpeed();
 applyLang();
 </script>
