@@ -135,6 +135,7 @@ let level = 1, hearts = 3, maxHearts = 3, timer = 30, timeBonus = 0, lastTickSec
 let carryBonus = 0, levelTotal = 30;  /* carryBonus: half leftover (max +10) for next level */
 let kills = 0, killTarget = 10, levelHit = false, spawnT = 0, graceT = 0, fireT = 0;
 let combo = 0, comboT = 0, shake = 0, flash = 0, banner = "", bannerT = 0, overT = 0, time = 0;
+let overReason = "hits";  /* "time" = timer reached 0, "hits" = hearts finished by contact */
 let freezeT = 0, shield = 0, dashCd = 0, dashT = 0, warnT = 0, choiceKind = "level";
 let popups = [], popupT = 0, lockMsg = "", lockMsgT = 0;
 const player = { x: W/2, y: H * .62, tx: W/2, ty: H * .62, r: 34, inv: 0, face: 1, vx: 0 };
@@ -233,19 +234,37 @@ function spawnEnemy(){
   enemies.push(e);
 }
 const BOSS_TYPES = [
-  { kind:"charger",  name:"GOREHORN",   sub:"The Spiky Charger" },
-  { kind:"shooter",  name:"HEXWEAVER",  sub:"The Bullet Weaver" },
-  { kind:"summoner", name:"BROODMOTHER",sub:"The Summoner" },
-  { kind:"spinner",  name:"VORTEX KING",sub:"The Spinning Ring" }
+  { kind:"charger",  sub:"The Spiky Charger" },
+  { kind:"shooter",  sub:"The Bullet Weaver" },
+  { kind:"summoner", sub:"The Summoner" },
+  { kind:"spinner",  sub:"The Spinning Ring" }
 ];
+/* every boss number gets its own name + colour (endless: name list cycles with a roman suffix) */
+const BOSS_NAMES = ["GOREHORN","HEXWEAVER","BROODMOTHER","VORTEX KING","ASHMAW","STORMCALLER",
+  "VOIDMOTHER","IRONJAW","NIGHTBLOOM","DREADSPINNER","EMBERLORD","GLACIER QUEEN"];
+const BOSS_COLORS = [["#ff1744","#7f0000"],["#d500f9","#4a0072"],["#7c4dff","#311b92"],["#ff9100","#bf360c"],
+  ["#ff6d00","#3e2723"],["#00b0ff","#01579b"],["#651fff","#1a237e"],["#90a4ae","#263238"],
+  ["#00e676","#004d40"],["#f50057","#560027"],["#ff3d00","#4e1400"],["#40c4ff","#0d2b45"]];
+const ROMAN = [""," II"," III"," IV"," V"," VI"," VII"," VIII"," IX"," X"];
+function bossIdentity(lv){
+  const n = Math.max(1, Math.round(lv / 10));           /* boss number: Lv10=1, Lv20=2, ... */
+  const bt = BOSS_TYPES[(n - 1) % 4];
+  const cycleIdx = Math.floor((n - 1) / BOSS_NAMES.length);
+  const name = BOSS_NAMES[(n - 1) % BOSS_NAMES.length] +
+               (cycleIdx === 0 ? "" : (ROMAN[cycleIdx] || " +" + cycleIdx));
+  return { n, kind: bt.kind, sub: bt.sub, name, colors: BOSS_COLORS[(n - 1) % BOSS_COLORS.length] };
+}
+const BOSS_BASE_HP = 86, BOSS_BASE_SPEED = 112;
 function spawnBoss(){
-  const cycle = Math.floor(level / 40);
-  const bt = BOSS_TYPES[(level / 10 - 1) % 4];
-  const hp = Math.round((52 + level * 3.4) * (1 + cycle * .55));
-  boss = { x: W/2, y: 330, r: 86, hp, maxhp: hp, kind: bt.kind, name: bt.name, sub: bt.sub,
-           t: 0, flash: 0, atkT: 2.2, phase: "enter", vx: 0, vy: 0, spin: 0,
-           speed: (95 + level * 1.6) * (1 + cycle * .18), type: "boss" };
-  banner = boss.name + "!"; bannerT = 1.6;
+  const id = bossIdentity(level), n = id.n;
+  /* HP = base x (1 + 0.6 x (boss number - 1)); speed +8% per boss, capped dodgeable */
+  const hp = Math.round(BOSS_BASE_HP * (1 + .6 * (n - 1)));
+  const speed = Math.min(BOSS_BASE_SPEED * (1 + .08 * (n - 1)), 190);
+  boss = { x: W/2, y: 330, r: 86, hp, maxhp: hp, kind: id.kind, name: id.name, sub: id.sub,
+           colors: id.colors, bossNum: n,
+           t: 0, flash: 0, atkT: 2.2, shootT: 1.8, spawnT2: 4.5, phase: "enter", vx: 0, vy: 0, spin: 0,
+           speed, type: "boss" };
+  banner = "BOSS: " + boss.name + "!"; bannerT = 1.6;
 }
 function killEnemy(e, byBoom){
   burst(e.x, e.y, e.type === "tank" ? "#b388ff" : e.type === "dart" ? "#ffb74d" : "#ff4d7e",
@@ -289,7 +308,7 @@ function bossDefeated(){
   banner = "BOSS DEFEATED!"; bannerT = 1.6;
   choiceKind = "boss"; openChoice();
 }
-function hurt(fromX, fromY){
+function hurt(fromX, fromY, cause){
   if (player.inv > 0 || dashT > 0) return;
   if (shield > 0){
     shield--; player.inv = 1.2; sPower();
@@ -312,6 +331,7 @@ function hurt(fromX, fromY){
       supernovaClear(); sPower();
       return;
     }
+    overReason = cause === "time" ? "time" : "hits";
     state = "over"; overT = 0; flash = .8; dragging = false;
     burst(player.x, player.y, hero().color, 70, 640, 11);
     if (score > best){ best = score; store.set("tensec_best", best); }
@@ -432,11 +452,11 @@ function update(dt){
   if (timer <= 0){
     if (boss){
       pop(player.x, player.y - 110, "TIME OUT!", "#ff5252", 52);
-      hurt(boss.x, boss.y);
+      hurt(boss.x, boss.y, "time");
       if (state === "play"){ timer = 30 + timeBonus; levelTotal = timer; lastTickSec = Math.ceil(timer); }
     } else {
       pop(player.x, player.y - 110, "TIME OUT!", "#ff5252", 52);
-      hurt(player.x, player.y - 200);
+      hurt(player.x, player.y - 200, "time");
       if (state === "play"){ timer = 30 + timeBonus; levelTotal = timer; lastTickSec = Math.ceil(timer); kills = Math.floor(kills / 2); }
     }
     if (state !== "play") return;
@@ -590,7 +610,7 @@ function updateBoss(dt){
     b.y += Math.sin(toPlayer) * b.speed * dir * dt + Math.sin(toPlayer + Math.PI/2) * 70 * dt;
     b.atkT -= dt;
     if (b.atkT <= 0){
-      b.atkT = 1.5;
+      b.atkT = Math.max(1.05, 1.5 - .08 * Math.max(0, (b.bossNum || 2) - 2));
       if (Math.random() < .5){ for (let i = -2; i <= 2; i++) bossShoot(toPlayer + i * .17, 300); }
       else { const n = 14, off = rand(0, 6.28);
              for (let i = 0; i < n; i++) bossShoot(off + i / n * 6.283, 235); }
@@ -600,7 +620,7 @@ function updateBoss(dt){
     b.x += Math.cos(toPlayer) * b.speed * .55 * dt;
     b.y += Math.sin(toPlayer) * b.speed * .55 * dt;
     b.atkT -= dt;
-    if (b.atkT <= 0){
+    if (b.atkT <= 0 && b.bossNum >= 4){   /* spawning starts at boss 4; boss 3 shoots instead */
       b.atkT = 2.6;
       for (let i = 0; i < 3; i++){
         spawnEnemy();
@@ -616,8 +636,38 @@ function updateBoss(dt){
     b.y += Math.sin(toPlayer) * b.speed * .7 * dt;
     b.atkT -= dt;
     if (b.atkT <= 0){
-      b.atkT = .34;
+      b.atkT = Math.max(.26, .34 - .015 * Math.max(0, (b.bossNum || 4) - 4));
       for (let i = 0; i < 3; i++) bossShoot(b.spin + i * 2.094, 255, 10);
+    }
+  }
+  /* --- attack scaling by boss number (always dodgeable) ---
+     boss 1: chase only. boss 2: aimed shots. boss 3: faster spread shots.
+     boss 4+: spread shots + spawns small enemies during the fight. */
+  const bn = b.bossNum || 1;
+  if (bn >= 2 && b.kind !== "shooter" && b.kind !== "spinner"){
+    b.shootT -= dt;
+    if (b.shootT <= 0){
+      if (bn === 2){ b.shootT = 1.7; bossShoot(toPlayer, 285); }
+      else {
+        b.shootT = Math.max(.95, 1.3 - .06 * (bn - 3));
+        const spreadN = bn >= 4 ? 5 : 3, bs = Math.min(285 + 12 * (bn - 2), 345);
+        for (let i = 0; i < spreadN; i++)
+          bossShoot(toPlayer + (i - (spreadN - 1) / 2) * .16, bs);
+      }
+      sShoot();
+    }
+  }
+  if (bn >= 4 && b.kind !== "summoner"){
+    b.spawnT2 -= dt;
+    if (b.spawnT2 <= 0){
+      b.spawnT2 = 4.5;
+      if (enemies.length < 6){
+        spawnEnemy();
+        const e = enemies[enemies.length - 1], a = rand(0, 6.283);
+        e.x = clamp(b.x + Math.cos(a) * 130, 40, W - 40);
+        e.y = clamp(b.y + Math.sin(a) * 130, 290, H - 80);
+        pop(b.x, b.y - 110, "MINIONS, RISE!", "#b388ff", 28); sBoss();
+      }
     }
   }
   b.x = clamp(b.x, 90, W - 90); b.y = clamp(b.y, 290, H - 110);
@@ -823,8 +873,7 @@ function drawBoss(){
   if (windup) ctx.translate(rand(-4, 4), rand(-4, 4));
   const pulse = 1 + Math.sin(b.t * 5) * .04;
   ctx.scale(pulse, pulse);
-  const colors = { charger:["#ff1744","#7f0000"], shooter:["#d500f9","#4a0072"],
-                   summoner:["#7c4dff","#311b92"], spinner:["#ff9100","#bf360c"] }[b.kind];
+  const colors = b.colors || ["#ff1744","#7f0000"];
   let body = b.flash > 0 ? "#ffffff" : freezeT > 0 ? "#b3e5fc" : colors[0];
   ctx.shadowColor = colors[0]; ctx.shadowBlur = 42;
   ctx.fillStyle = body; ctx.strokeStyle = colors[1]; ctx.lineWidth = 7; ctx.lineJoin = "round";
@@ -1156,8 +1205,8 @@ function draw(){
     ctx.fillStyle = "rgba(40,0,10," + (.45 + .2 * Math.sin(time * 8)).toFixed(3) + ")";
     ctx.fillRect(0, 0, W, H);
     text("⚠ BOSS INCOMING ⚠", W/2, H * .38, 64, "#ff5252");
-    const bt = BOSS_TYPES[(level / 10 - 1) % 4];
-    text(bt.name, W/2, H * .38 + 92, 58, "#ffffff");
+    const bt = bossIdentity(level);
+    text("BOSS: " + bt.name, W/2, H * .38 + 92, bt.name.length > 12 ? 46 : 58, bt.colors[0]);
     text(bt.sub + " — Level " + level, W/2, H * .38 + 152, 34, "#ffd54a");
     text("NEW ZONE: " + zone().name, W/2, H * .38 + 202, 32, "#7df9ff");
     text(Math.ceil(warnT) + "", W/2, H * .38 + 292, 90, "#ffffff");
@@ -1169,7 +1218,7 @@ function draw(){
     const vg = ctx.createRadialGradient(W/2, H/2, H * .2, W/2, H/2, H * .75);
     vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.65)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    text("TIME'S UP!", W/2, 300, 92, "#ff5252");
+    text(overReason === "time" ? "TIME'S UP!" : "GAME OVER!", W/2, 300, 92, "#ff5252");
     text("You reached LEVEL " + level, W/2, 392, 42, "#ffffff");
     drawHero(W/2, 512, 1.25, false, hero(), false);
     text("SCORE", W/2, 632, 34, "#b3e5fc");
@@ -1335,6 +1384,11 @@ window.__game = {
   get hearts(){ return hearts; }, get kills(){ return kills; },
   get killTarget(){ return killTarget; }, get boss(){ return boss; },
   get carryBonus(){ return carryBonus; }, get levelTotal(){ return levelTotal; },
+  get overReason(){ return overReason; }, get ebullets(){ return ebullets.length; },
+  get enemies(){ return enemies.length; }, bossIdentity,
+  get enemyPos(){ return enemies.map(e => ({ x: Math.round(e.x), y: Math.round(e.y) })); },
+  clearEnemies(){ enemies = []; }, clearEbullets(){ ebullets = []; },
+  setHearts(n){ hearts = n; maxHearts = Math.max(maxHearts, n); },
   clearLevel(){ if (state === "play") levelCleared(); },
   get hero(){ return hero().id; },
   get player(){ return { x: player.x, y: player.y, tx: player.tx, ty: player.ty }; },
