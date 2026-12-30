@@ -6,7 +6,7 @@ const config = readFileSync(new URL("../config.js", import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? "PASS " : "FAIL ") + name); };
 // V16 preserved
-t("v17 badge", html.includes(">v17.18</span>"));
+t("v17 badge", html.includes(">v17.21</span>"));
 t("sign tab preserved", html.includes('id="panelSign"') && html.includes('id="btnLive"'));
 t("text tab preserved", html.includes('id="panelText"') && html.includes('id="avatarVideo"'));
 t("voice preserved speakText", html.includes("async function speakText"));
@@ -37,6 +37,12 @@ t("worker room DO", worker.includes("export class CallRoom"));
 t("worker max 2 peers", worker.includes("peers.size >= 2"));
 t("worker msg allowlist", worker.includes('"offer","answer","ice","chat","leave"'));
 t("worker secret untouched ref", worker.includes("env.SIGN_SPEAK_API_KEY"));
+t("disabled grey", html.includes("button:disabled") && html.includes("grayscale(1)"));
+t("stun both servers", html.includes("stun:stun.cloudflare.com:3478"));
+t("turn honest blocked", html.includes("TURN setup: BLOCKED"));
+t("avatar short loop", html.includes("avatarPlays<2") && html.includes("callAvatarPlays<2"));
+t("sim button always visible", html.includes('id="btnTelCall" class="big go teldisabled"') && html.includes("renderTel"));
+t("no urdu in english status", !html.includes('callStatus("Connection gir') && !html.includes('callStatus("Camera badal') && !html.includes('callStatus("Avatar ban'));
 // JS syntax of inline script
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 let syntaxOk = true;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SignBridge Counter v17.20</title>
+<title>SignBridge Counter v17.21</title>
 <style>
 :root{--bg:#0b1220;--card:#16213a;--ink:#f4f7ff;--mut:#a9b8d8;--acc:#ffb300;--acc2:#22c55e;--bad:#ef4444;--rad:18px}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -25,10 +25,11 @@ video{width:100%;max-width:100%;border-radius:14px;background:#000;aspect-ratio:
 .cam-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#cfe3d8;background:#111;border-radius:14px;font-size:17px;font-weight:700}
 .big{min-height:72px;width:100%;max-width:100%;border:0;border-radius:var(--rad);font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;overflow-wrap:anywhere}
 .rec{background:var(--bad);color:#fff}.go{background:var(--acc2);color:#04150a}.alt{background:#26365e;color:var(--ink)}
-.big:disabled{opacity:.75;cursor:default}
+.big:disabled{opacity:.45;cursor:not-allowed;background:#232936!important;color:#7d8698!important;filter:grayscale(1);box-shadow:none}
 .autovoice{min-height:56px;width:100%;max-width:100%;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-weight:800;font-size:16px;padding:10px;margin-top:8px;cursor:pointer;overflow-wrap:anywhere}
 .autovoice.on{background:var(--acc);color:#1a1200;border-color:var(--acc)}
-button:disabled{color:#e8f5ee;opacity:.75}
+button:disabled{color:#7d8698!important;background:#232936!important;opacity:.45;filter:grayscale(1);cursor:not-allowed}
+a.teldisabled{opacity:.45;filter:grayscale(1);background:#232936!important;color:#7d8698!important}
 .result{font-size:26px;font-weight:800;line-height:1.35;min-height:40px;max-width:100%;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .note{color:#b9cdc2;font-size:14px}
 textarea{width:100%;max-width:100%;min-height:96px;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);font-size:20px;padding:12px}
@@ -70,7 +71,7 @@ video{pointer-events:auto}
 <header>
   <h1>SignBridge Counter</h1>
   <span id="modeBadge" class="badge">DEMO</span>
-  <span id="versionBadge" class="badge version">v17.20</span>
+  <span id="versionBadge" class="badge version">v17.21</span>
   <div class="lang" role="group" aria-label="Language">
     <button id="langEn" class="on">English</button>
     <button id="langUr">Roman Urdu</button>
@@ -98,7 +99,7 @@ video{pointer-events:auto}
   <div class="card" style="background:#0e1830">
     <div class="note" data-en="Translation" data-ur="Tarjuma (English mein)"></div>
     <div class="result" id="signResult">—</div>
-    <div class="status" id="voiceStatus" aria-live="polite">🔊 Awaz ka status yahan aayega</div>
+    <div class="status" id="voiceStatus" aria-live="polite">🔊 Voice status will appear here</div>
     <button class="big go" id="btnSpeak" data-en="🔊 Speak it" data-ur="🔊 Awaz sunao"></button>
     <button type="button" class="autovoice on" id="btnAutoVoice" aria-pressed="true">🔊 Auto voice: ON</button>
     <audio id="voiceAudio" preload="auto" playsinline class="hidden" style="width:100%;margin-top:8px"></audio>
@@ -120,7 +121,7 @@ video{pointer-events:auto}
   <div class="progress hidden" id="avatarProgress"><i></i></div>
   <textarea id="textIn" maxlength="300" placeholder="Type a reply…"></textarea>
   <div id="charCount" class="note">0 / 300</div>
-  <div class="status" id="textVoiceStatus" aria-live="polite">🔊 Awaz ka status yahan aayega</div>
+  <div class="status" id="textVoiceStatus" aria-live="polite">🔊 Voice status will appear here</div>
   <button class="big go" id="btnTextSpeak" data-en="🔊 Speak this text" data-ur="🔊 Likha hua sunao"></button>
   <button type="button" class="autovoice on" id="btnAutoVoiceText" aria-pressed="true">🔊 Auto voice: ON</button>
   <button class="big go" id="btnSign" data-en="🤟 Show in sign" data-ur="🤟 Ishaaron mein dikhao"></button>
@@ -135,7 +136,7 @@ video{pointer-events:auto}
   <p class="privnote" data-en="🔒 Privacy: call is not recorded. Screenshot/recording by the other phone cannot be fully blocked in a browser — only share the room code with people you trust." data-ur="🔒 Privacy: call record nahi hoti. Doosray phone ka screenshot/recording browser mein poori tarah roka nahi ja sakta — room code sirf bharosay walay banday ko do."></p>
   <p class="callhint" data-en="1) Tap Create room. 2) Send the invite link to the other phone. 3) Other person opens link and taps Join room. Call connects when both are in." data-ur="1) Room banao dabao. 2) Invite link doosray phone ko bhejo. 3) Doosra banda link khol kar Join room dabaye. Dono aa jayein to call jud jayegi."></p>
   <button class="big alt" id="btnToggleScreen" data-en="📺 Screen show / hide" data-ur="📺 Screen dikhao / chhupao"></button>
-  <button class="big alt" id="btnCallTest" data-en="🧪 Call test (camera, mic, server)" data-ur="🧪 Call test (camera, mic, server)"></button>
+  <button class="big alt" id="btnCallTest" data-en="🧪 Call test (camera, mic, server)" data-ur="🧪 Call test karo (camera, mic, server)"></button>
   <div class="status" id="callTestOut" style="white-space:pre-wrap"></div>
   <div class="callvideos" id="callVideos">
     <div class="remotebox"><div class="note" data-en="Other person (big screen)" data-ur="Doosra banda (bari screen)"></div><video id="remoteVideo" playsinline autoplay></video></div>
@@ -150,7 +151,7 @@ video{pointer-events:auto}
     <button id="btnMute" data-en="🎙 Mute" data-ur="🎙 Awaz band"></button>
     <button id="btnCamOff" data-en="📷 Camera off" data-ur="📷 Camera band"></button>
     <button id="btnFlipCam" data-en="🔄 Front/Back camera" data-ur="🔄 Aagay/Peeche camera"></button>
-    <button id="btnSpeaker" data-en="🔊 Speaker" data-ur="🔊 Speaker"></button>
+    <button id="btnSpeaker" data-en="🔊 Speaker" data-ur="🔊 Speaker awaz"></button>
   </div>
   <button class="big rec" id="btnEndCall" data-en="📴 End call" data-ur="📴 Call khatam karo"></button>
   <input id="roomCodeIn" maxlength="8" autocomplete="off" style="width:100%;min-height:64px;font-size:24px;font-weight:800;text-align:center;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);margin-top:12px;text-transform:uppercase" placeholder="ROOM CODE" aria-label="Room code">
@@ -204,7 +205,7 @@ video{pointer-events:auto}
   <h3 data-en="📱 Normal mobile number call (SIM)" data-ur="📱 Aam mobile number call (SIM)"></h3>
   <p class="note" data-en="This is separate from internet calling. Tapping Call opens your phone dialer — the call goes through your SIM network and may cost balance. This app cannot make SIM calls by itself." data-ur="Ye internet call se alag hai. Call dabane se phone ka dialer khulega — call SIM network se jayegi, balance lag sakta hai. Ye app khud SIM call nahi kar sakti."></p>
   <input id="phoneNumberIn" type="tel" inputmode="tel" autocomplete="tel" style="width:100%;min-height:64px;font-size:24px;font-weight:800;border-radius:14px;border:2px solid #33477a;background:#0e1830;color:var(--ink);padding:10px" placeholder="+92 3XX XXXXXXX" aria-label="Mobile number">
-  <a id="btnTelCall" class="big go hidden" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#">📞 Call this number</a>
+  <a id="btnTelCall" class="big go teldisabled" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#" data-en="📞 Call this number (SIM)" data-ur="📞 Is number par call karo (SIM)"></a>
   <div class="status" id="telStatus"></div>
 </section>
 
@@ -215,7 +216,7 @@ video{pointer-events:auto}
 
 <footer id="foot"></footer>
 </div>
-<script src="config.js?v=1720"></script>
+<script src="config.js?v=1721"></script>
 <script>
 "use strict";
 const CFG = window.SIGNBRIDGE_CONFIG || {proxyBaseUrl:"",model:"iris.5.glimpse",fallbackModel:"iris.5.glance",maxClipSeconds:12};
@@ -278,7 +279,7 @@ function renderCaption(){
 
 // Har status/error message dono zuban mein yaad rakho, taake language
 // badalte hi screen wala message bhi usi zuban mein ho jaye.
-const VOICE_STATUS_DEFAULT = {en:"🔊 Voice status will appear here", ur:"🔊 Awaz ka status yahan aayega"};
+const VOICE_STATUS_DEFAULT = {en:"🔊 Voice status will appear here", ur:"🔊 Voice status will appear here"};
 let statusMsg = {signStatus:{en:"",ur:""}, textStatus:{en:"",ur:""}, voiceStatus:{en:VOICE_STATUS_DEFAULT.en, ur:VOICE_STATUS_DEFAULT.ur}};
 let speaking = false;
 let autoVoiceOn = store.get("sb-auto-voice") !== "off"; // naya tarjuma aate hi khud awaz, default ON, OFF yaad rehta hai
@@ -337,6 +338,9 @@ function applyLang(){
       : "SignBridge Counter — for American Sign Language (ASL). In DEMO mode answers are samples; live mode is needed for real translation.");
   renderPresets();
   if(typeof renderHistory==="function") renderHistory();
+  try{ if(typeof renderCallStatus==="function") renderCallStatus(); }catch(e){}
+  try{ if(typeof renderEmergency==="function") renderEmergency(); }catch(e){}
+  try{ if(typeof renderTel==="function") renderTel(); }catch(e){}
   store.set("sb-lang", lang);
 }
 function renderPresets(){
@@ -346,9 +350,6 @@ function renderPresets(){
     b.type = "button";
     b.className = "preset";
     b.textContent = p[2] + " " + (lang==="ur" ? p[1] : p[0]);
-    const s = document.createElement("small");
-    s.textContent = lang==="ur" ? p[0] : p[1];
-    b.appendChild(s);
     b.addEventListener("pointerdown", primeSpeechAudio);
     b.onclick = ()=>{
       $("textIn").value = p[0]; updateCounter(); showAvatar(p[0], p[1]);
@@ -918,10 +919,10 @@ async function speakText(text, isAuto){
       setTimeout(()=>{ if(token === speechToken && !speaking) setVoiceStatus(VOICE_STATUS_DEFAULT.en, VOICE_STATUS_DEFAULT.ur); }, 3000);
     }else{
       if(/trying phone voice/.test(statusMsg.voiceStatus.en)){
-        setVoiceStatus("Voice failed: server and phone voice both failed. Sound on karke Speak dobara dabao.",
+        setVoiceStatus("Voice failed: server and phone voice both failed. Turn sound on and tap Speak again.",
           "Awaz fail: server aur phone dono ki awaz nahi chali. Sound on karke Speak dobara dabao.");
       }else{
-        setVoiceStatus("Voice failed. Sound on karke Speak dobara dabao.",
+        setVoiceStatus("Voice failed. Turn sound on and tap Speak again.",
           "Awaz fail ho gayi. Sound on karke Speak dobara dabao.");
       }
       setStatus("signStatus",
@@ -1022,7 +1023,13 @@ $("btnSpeedSlow").onclick = ()=>setAvatarSpeed(0.6);
 $("btnSpeedNormal").onclick = ()=>setAvatarSpeed(1);
 $("avatarVideo").addEventListener("loadedmetadata", applyAvatarSpeed);
 $("avatarVideo").addEventListener("play", ()=>{ applyAvatarSpeed(); $("btnReplay").classList.add("hidden"); });
-$("avatarVideo").addEventListener("ended", ()=>{ $("btnReplay").classList.remove("hidden"); });
+let avatarPlays=0;
+$("avatarVideo").addEventListener("ended", ()=>{
+  const v=$("avatarVideo");
+  // Chhoti clip (1-2s) ek dafa mein samajh nahi aati: kul 3 dafa chalao.
+  if(v.duration && v.duration<4 && avatarPlays<2){ avatarPlays++; v.currentTime=0; applyAvatarSpeed(); v.play().catch(()=>{}); return; }
+  $("btnReplay").classList.remove("hidden");
+});
 $("avatarVideo").addEventListener("canplay", ()=>{
   $("avatarProgress").classList.add("hidden");
   $("avatarFace").classList.add("hidden");
@@ -1050,6 +1057,7 @@ async function showAvatar(text, urText){
   lastCaptionEn = text;
   lastCaptionUr = urText || "";
   const video = $("avatarVideo");
+  avatarPlays=0;
   video.pause(); video.removeAttribute("src"); video.load();
   video.classList.add("hidden");
   $("btnReplay").classList.add("hidden");
@@ -1218,7 +1226,9 @@ let callPC=null, callWS=null, callStream=null, callRoom="", callAudioOnly=false;
 let callFacing="user", callLastText="", callRecognition=null, callCaptionsOn=false;
 let callReconnectTimer=null, callEndedByMe=false, qrScanStream=null;
 const EMERGENCY=[["Help me","Meri madad karo"],["Call emergency services","Emergency ko call karo"],["I need assistance","Mujhe madad chahiye"],["I cannot hear you","Main sun nahi sakta"],["Please type your message","Apna message likh kar bhejein"],["Please speak slowly","Ahista bolein"],["I need a doctor","Mujhe doctor chahiye"]];
-function callStatus(en,ur){ const el=$("callStatus"); el.textContent = lang==="ur" ? (ur||en) : en; }
+let lastCallStatus={en:"",ur:""};
+function callStatus(en,ur){ lastCallStatus={en:en||"",ur:ur||en||""}; renderCallStatus(); }
+function renderCallStatus(){ const el=$("callStatus"); if(el) el.textContent = lang==="ur" ? lastCallStatus.ur : lastCallStatus.en; }
 function setCallControls(on){
   ["btnMute","btnCamOff","btnFlipCam","btnEndCall","btnSendMsg","btnReplayVoice","btnCallAvatar","btnCallTranslate"].forEach(id=>{ const b=$(id); if(b) b.disabled=!on; });
 }
@@ -1326,7 +1336,7 @@ async function startCall(code,audioOnly){
     else if(st==="disconnected"){ callStatus("Reconnecting…","Dobara jud raha hai…");
       clearTimeout(callReconnectTimer);
       callReconnectTimer=setTimeout(()=>{ if(callPC&&callPC.connectionState==="disconnected"){ try{ callPC.restartIce(); makeOffer(true); }catch(e){} } },8000); }
-    else if(st==="failed"){ callStatus("Connection gir gaya, dobara jod raha hai…","Connection gir gaya, dobara jod raha hai…");
+    else if(st==="failed"){ callStatus("Connection dropped, reconnecting…","Connection gir gaya, dobara jod raha hai…");
       try{ callPC.restartIce(); makeOffer(true); }catch(e){} }
     else if(st==="closed") callStatus("Call ended.","Call khatam ho gayi.");
   };
@@ -1412,36 +1422,48 @@ $("btnShowQr").onclick=()=>{ $("qrWrap").classList.remove("hidden"); };
 $("btnHideQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
 $("btnToggleScreen").onclick=()=>{ $("callVideos").classList.toggle("hidden"); };
 $("btnCallTest").onclick=async()=>{
+  const L=(en,ur)=>lang==="ur"?ur:en;
   const out=[]; const show=()=>{ $("callTestOut").textContent=out.join("\n"); };
-  out.push("Test shuru…"); show();
+  out.push(L("Test started…","Test shuru…")); show();
   try{ const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
-    out.push("Camera: PASS, Mic: PASS"); s.getTracks().forEach(t=>t.stop());
-  }catch(e){ out.push("Camera/Mic: FAIL ("+e.name+")"); }
+    out.push(L("Camera: PASS, Mic: PASS","Camera: PASS, Mic: PASS")); s.getTracks().forEach(t=>t.stop());
+  }catch(e){ out.push(L("Camera/Mic: FAIL — allow camera/mic permission, then test again.","Camera/Mic: FAIL — camera/mic ki ijazat do, phir dobara test karo.")); }
   show();
   try{ const r=await fetch((CFG.proxyBaseUrl||"")+"/health"); const j=await r.json();
-    out.push("Signaling server: "+(j.ok?"PASS":"FAIL"));
-  }catch(e){ out.push("Signaling server: FAIL"); }
+    out.push(L("Signaling server: ","Signaling server: ")+(j.ok?"PASS":"FAIL"));
+  }catch(e){ out.push(L("Signaling server: FAIL","Signaling server: FAIL")); }
   show();
-  const testIce=[{urls:["stun:stun.l.google.com:19302"]}];
-  let turnState="not configured";
+  // STUN dono server: ek band ho to doosra srflx de de.
+  const testIce=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}];
+  let turnOk=false;
   try{
     const tr=await fetch((CFG.proxyBaseUrl||"")+"/turn-credentials");
-    if(tr.ok){ const tj=await tr.json(); (tj.iceServers||[]).forEach(s=>testIce.push(s)); turnState="credentials mil gaye"; }
-    else turnState="server jawab "+tr.status+" (TURN key abhi set nahi)";
-  }catch(e){ turnState="server tak nahi pahuncha"; }
-  out.push("TURN setup: "+turnState); show();
-  const pc=new RTCPeerConnection({iceServers:testIce});
+    if(tr.ok){ const tj=await tr.json(); (tj.iceServers||[]).forEach(s=>testIce.push(s)); turnOk=true; }
+    else out.push(L("TURN setup: BLOCKED — TURN key is not set on the server (503). Cloudflare TURN needs a payment card to activate, so it is not configured. Calls still connect on most networks via STUN; strict networks may fail.",
+                    "TURN setup: BLOCKED — server par TURN key set nahi (503). Cloudflare TURN card ke baghair activate nahi hota, is liye set nahi hai. Aam network par call STUN se jud jati hai; sakht network par ruk sakti hai."));
+  }catch(e){ out.push(L("TURN setup: server could not be reached.","TURN setup: server tak nahi pahuncha.")); }
+  if(turnOk) out.push(L("TURN setup: credentials received","TURN setup: credentials mil gaye"));
+  show();
+  const pc=new RTCPeerConnection({iceServers:testIce,iceCandidatePoolSize:4});
   pc.createDataChannel("t");
-  const kinds=new Set();
-  pc.onicecandidate=e=>{ if(e.candidate) kinds.add(e.candidate.type); };
+  const kinds=new Set(); let iceErrors=0;
+  const done=new Promise(res=>{
+    const t=setTimeout(res,8000);
+    pc.onicecandidate=e=>{
+      if(!e.candidate){ clearTimeout(t); res(); return; }
+      const m=/ typ (\w+)/.exec(e.candidate.candidate||"");
+      kinds.add(e.candidate.type||(m?m[1]:"?"));
+    };
+    pc.onicegatheringstatechange=()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); res(); } };
+  });
+  pc.onicecandidateerror=()=>{ iceErrors++; };
   await pc.setLocalDescription(await pc.createOffer());
-  await new Promise(res=>{ const t=setTimeout(res,6000);
-    pc.onicegatheringstatechange=()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); res(); } }; });
-  out.push("ICE types mile: "+([...kinds].join(", ")||"koi nahi"));
-  out.push("STUN (srflx): "+(kinds.has("srflx")?"PASS":"FAIL"));
-  out.push("TURN relay: "+(kinds.has("relay")?"PASS":"FAIL — relay candidate nahi aaya"));
-  out.push("Offer banana: PASS");
-  out.push("Do phone wali call: NOT TESTED (doosra phone chahiye)");
+  await done;
+  out.push(L("ICE types found: ","ICE types mile: ")+([...kinds].join(", ")||L("none","koi nahi")));
+  out.push("STUN (srflx): "+(kinds.has("srflx")?"PASS":L("FAIL — this network may block UDP; try another network.","FAIL — ye network UDP rok sakta hai; doosra network try karo.")));
+  out.push(L("TURN relay: ","TURN relay: ")+(kinds.has("relay")?"PASS":L("FAIL — no relay candidate (TURN not configured, see above).","FAIL — relay candidate nahi aaya (TURN set nahi, upar dekho).")));
+  out.push(L("Offer creation: PASS","Offer banana: PASS"));
+  out.push(L("Two-phone call: NOT TESTED — join from the other phone to test it.","Do phone wali call: NOT TESTED — doosray phone se join karke test karo."));
   pc.close(); show();
 };
 $("btnCloseQr").onclick=()=>{ $("qrWrap").classList.add("hidden"); };
@@ -1491,7 +1513,7 @@ $("btnCamOff").onclick=()=>{
 $("btnFlipCam").onclick=async()=>{
   if(!callStream||!callStream.getVideoTracks().length){ callStatus("Start a video call first.","Pehle video call shuru karo."); return; }
   const next=callFacing==="user"?"environment":"user";
-  callStatus("Camera badal raha hai…","Camera badal raha hai…");
+  callStatus("Switching camera…","Camera badal raha hai…");
   try{
     let ns;
     try{ ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}}}); }
@@ -1544,16 +1566,21 @@ $("btnReplayVoice").onclick=()=>{ if(callLastText) speakText(callLastText,false)
 $("btnCallAvatar").onclick=()=>{ const t=$("callMsgIn").value.trim()||callLastText; if(!t){ callStatus("Type text for avatar first.","Avatar ke liye pehle text likho."); return; } sendCallText(t,"avatar"); callAvatar(t); };
 async function callAvatar(text){
   if(!LIVE){ callStatus("Avatar needs live proxy.","Avatar ke liye live proxy chahiye."); return; }
-  callStatus("Avatar ban raha hai…","Avatar ban raha hai…");
+  callStatus("Generating avatar…","Avatar ban raha hai…");
   try{
     const job=await fetchJson(CFG.proxyBaseUrl+"/sign/generations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"slg.3.md",input:{text}})});
     const url=await pollJob(job.id||job.job_id,"/sign/generations/","avatar",job);
     if(!url) throw new Error("no url");
-    const v=$("callAvatarVideo"); v.src=url; v.classList.remove("hidden"); v.playbackRate=0.6;
+    const v=$("callAvatarVideo"); v.src=url; v.classList.remove("hidden"); v.playbackRate=0.6; callAvatarPlays=0;
     try{ await v.play(); }catch(e){}
     callStatus("Avatar ready ✓ (ASL)","Avatar tayyar hai ✓ (ASL)");
   }catch(e){ callStatus("Avatar failed, try again.","Avatar nahi bana, dobara try karo."); }
 }
+let callAvatarPlays=0;
+$("callAvatarVideo").addEventListener("ended",()=>{
+  const v=$("callAvatarVideo");
+  if(v.duration && v.duration<4 && callAvatarPlays<2){ callAvatarPlays++; v.currentTime=0; v.play().catch(()=>{}); }
+});
 $("btnCallAvatarSlow").onclick=()=>{ const v=$("callAvatarVideo"); v.playbackRate=v.playbackRate===0.6?1:0.6; };
 $("btnCallAvatarReplay").onclick=()=>{ const v=$("callAvatarVideo"); v.currentTime=0; v.play().catch(()=>{}); };
 $("btnCallTranslate").onclick=async()=>{
@@ -1597,27 +1624,40 @@ $("btnCaptions").onclick=()=>{
   catch(e){ callStatus("Captions could not start.","Captions shuru nahi hue."); }
 };
 // Emergency phrases
-EMERGENCY.forEach(([en,ur])=>{
-  const b=document.createElement("button"); b.className="preset";
-  b.innerHTML="🚨 "+en+"<small>"+ur+"</small>";
-  b.onclick=()=>sendCallText(en,"emergency");
-  $("emergencyGrid").appendChild(b);
-});
+function renderEmergency(){
+  const g=$("emergencyGrid"); if(!g) return; g.innerHTML="";
+  EMERGENCY.forEach(([en,ur])=>{
+    const b=document.createElement("button"); b.className="preset";
+    b.textContent="🚨 "+(lang==="ur"?ur:en);
+    b.onclick=()=>sendCallText(en,"emergency");
+    g.appendChild(b);
+  });
+}
+renderEmergency();
 // Mobile number (SIM) — tel: link, app khud call nahi karti
-$("phoneNumberIn").addEventListener("input",()=>{
+function renderTel(){
   const raw=$("phoneNumberIn").value.replace(/[\s()-]/g,"");
   const ok=/^\+?[0-9]{7,15}$/.test(raw);
   const a=$("btnTelCall");
-  if(ok){ a.href="tel:"+raw; a.classList.remove("hidden");
-    $("telStatus").textContent=lang==="ur"?"Call dabane se dialer khulega, SIM se call jayegi.":"Tap Call to open dialer, SIM call will go."; }
-  else{ a.classList.add("hidden");
-    $("telStatus").textContent=$("phoneNumberIn").value?(lang==="ur"?"Number sahi likho, maslan +923001234567":"Enter a valid number, e.g. +923001234567"):""; }
+  a.classList.toggle("teldisabled",!ok);
+  a.setAttribute("aria-disabled",ok?"false":"true");
+  if(ok){ a.href="tel:"+raw;
+    $("telStatus").textContent=lang==="ur"?"Ab Call dabao — phone ka dialer khulega, phir wahan call button dabane se SIM call jayegi.":"Now tap Call — your phone dialer will open, then tap its call button to place the SIM call."; }
+  else{ a.href="#";
+    $("telStatus").textContent=$("phoneNumberIn").value
+      ?(lang==="ur"?"Number sahi likho, maslan +923001234567 — sahi number par Call button hara ho jayega.":"Enter a valid number, e.g. +923001234567 — the Call button turns green when the number is valid.")
+      :(lang==="ur"?"Pehle upar mobile number likho. Sahi number likhte hi Call button hara ho jayega, phir usay dabane se dialer khulega.":"First type a mobile number above. The Call button turns green when the number is valid, then tapping it opens your dialer."); }
+}
+$("phoneNumberIn").addEventListener("input",renderTel);
+$("btnTelCall").addEventListener("click",e=>{
+  if($("btnTelCall").classList.contains("teldisabled")){ e.preventDefault(); renderTel(); $("phoneNumberIn").focus(); }
 });
+renderTel();
 // Invite link se aaya ho to code bhar do
 (function(){
   const m=location.search.match(/room=([A-Za-z0-9]{4,8})/);
   if(m){ $("roomCodeIn").value=m[1].toUpperCase(); showCallTab();
-    callStatus("Invite mila: code "+m[1].toUpperCase()+" — Join dabao","Invite mila: code "+m[1].toUpperCase()+" — Join dabao"); }
+    callStatus("Invite received: code "+m[1].toUpperCase()+" — tap Join","Invite mila: code "+m[1].toUpperCase()+" — Join dabao"); }
   renderHistory();
 })();
 
